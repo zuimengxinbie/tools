@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "walle-defect": {
+      "source": "walle.17usoft.com",
+      "sourceType": "well-known",
+      "computedHash": "ef3ac7d7247e6e0d50963bac6332175f68fc2f29dee1a71d0f6d5022dec6949f"
+    }
+  }
+}

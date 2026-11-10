@@ -28,6 +28,25 @@ function normalizeTags(value: unknown): string[] {
   ];
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function normalizeContent(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  if (/<(?:p|div|h[1-6]|ul|ol|li|table|br|strong|em|a|img)\b/i.test(value)) return value;
+
+  return value
+    .split(/\r?\n/)
+    .map((line) => (line ? `<p>${escapeHtml(line)}</p>` : "<p><br></p>"))
+    .join("");
+}
+
 function normalizePrompt(value: unknown, index: number): AiPrompt {
   const source = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const createdAt = normalizeDate(source.createdAt);
@@ -38,7 +57,7 @@ function normalizePrompt(value: unknown, index: number): AiPrompt {
     id:
       typeof source.id === "string" && source.id.trim() ? source.id : `legacy-prompt-${index + 1}`,
     title: typeof source.title === "string" ? source.title : "",
-    content: typeof source.content === "string" ? source.content : "",
+    content: normalizeContent(source.content),
     tags: normalizeTags(source.tags),
     createdAt,
     updatedAt,

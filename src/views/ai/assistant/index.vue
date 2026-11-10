@@ -89,7 +89,14 @@
           </div>
           <div v-else class="tag-placeholder">未设置标签</div>
 
-          <pre class="prompt-preview">{{ prompt.content }}</pre>
+          <div class="prompt-preview">
+            <WangEditor
+              :model-value="prompt.content"
+              :read-only="true"
+              :has-bar="false"
+              height="220px"
+            />
+          </div>
 
           <div class="card-footer">
             <span>更新于 {{ formatUpdatedAt(prompt.updatedAt) }}</span>
@@ -139,13 +146,7 @@
         </el-form-item>
 
         <el-form-item label="话术正文" prop="content">
-          <el-input
-            v-model="form.content"
-            type="textarea"
-            :autosize="{ minRows: 14, maxRows: 24 }"
-            resize="vertical"
-            placeholder="输入可直接复制使用的话术内容"
-          />
+          <WangEditor v-model="form.content" height="360px" />
         </el-form-item>
       </el-form>
 
@@ -170,6 +171,7 @@ import {
   Search,
 } from "@element-plus/icons-vue";
 import AiPromptAPI, { type AiPrompt } from "@/api/ai";
+import WangEditor from "@/components/WangEditor/index.vue";
 
 defineOptions({ name: "AiAssistant" });
 
@@ -195,7 +197,15 @@ let initialFormSnapshot = "";
 
 const formRules: FormRules<PromptForm> = {
   title: [{ required: true, whitespace: true, message: "请输入话术标题", trigger: "blur" }],
-  content: [{ required: true, whitespace: true, message: "请输入话术正文", trigger: "blur" }],
+  content: [
+    {
+      validator: (_rule, value: string, callback) => {
+        if (toPlainText(value).trim()) callback();
+        else callback(new Error("请输入话术正文"));
+      },
+      trigger: "blur",
+    },
+  ],
 };
 
 const availableTags = computed(() => {
@@ -214,7 +224,7 @@ const filteredPrompts = computed(() => {
     .filter((prompt) => {
       const matchesKeyword =
         !searchText ||
-        [prompt.title, prompt.content, ...prompt.tags]
+        [prompt.title, toPlainText(prompt.content), ...prompt.tags]
           .join("\n")
           .toLocaleLowerCase()
           .includes(searchText);
@@ -247,6 +257,13 @@ function formatUpdatedAt(value: string): string {
 
 function normalizeTags(tags: string[]): string[] {
   return [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
+}
+
+function toPlainText(html: string): string {
+  if (!html) return "";
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  return (container.innerText || container.textContent || "").replace(/\u00a0/g, " ");
 }
 
 function snapshotForm(): string {
@@ -422,7 +439,7 @@ async function writeClipboard(text: string): Promise<void> {
 
 async function handleCopy(content: string): Promise<void> {
   try {
-    await writeClipboard(content);
+    await writeClipboard(toPlainText(content));
     ElMessage.success("话术正文已复制");
   } catch {
     ElMessage.error("复制失败，请手动选择正文复制");
@@ -557,23 +574,21 @@ onMounted(loadPrompts);
 }
 
 .prompt-preview {
-  display: -webkit-box;
   flex: 1;
-  min-height: 156px;
-  padding: 16px;
+  min-height: 220px;
   margin: 18px 0;
   overflow: hidden;
-  -webkit-line-clamp: 7;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.65;
-  color: var(--el-text-color-regular);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
   background: var(--el-fill-color-light);
   border: 1px solid var(--el-border-color-extra-light);
   border-radius: 12px;
-  -webkit-box-orient: vertical;
+
+  :deep(.w-e-text-container) {
+    background: transparent;
+  }
+
+  :deep(.w-e-scroll) {
+    overflow-x: hidden;
+  }
 }
 
 .card-footer {
