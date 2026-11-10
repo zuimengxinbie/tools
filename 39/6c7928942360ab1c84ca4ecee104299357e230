@@ -1,0 +1,29 @@
+src/views/ai/assistant/index.vue
+  s_24d0c0dbef5b51::t_1e97578cda1f95 578,584-591
+  s_24d0c0dbef5b51::t_ae2efc651056ab 149
+  s_24d0c0dbef5b51::t_af88fd7257cd29 92-99,174,200-208,227,262-268,442
+src/api/ai/index.ts
+  s_24d0c0dbef5b51::t_af88fd7257cd29 31-35,37-49,60
+  s_24d0c0dbef5b51::t_320296853f275f 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "396c7928942360ab1c84ca4ecee104299357e230",
+  "prompts": {},
+  "humans": {
+    "h_29e61e46c3a48d": {
+      "author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  },
+  "sessions": {
+    "s_24d0c0dbef5b51": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0ebc7-8a36-7a11-858d-7f2d17bfcd95",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  }
+}
