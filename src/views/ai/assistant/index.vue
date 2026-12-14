@@ -1,5 +1,6 @@
 <template>
   <main class="prompt-library">
+    <WorkPromptBuilder />
     <section class="hero-panel">
       <div>
         <p class="eyebrow">AI PRODUCTIVITY LIBRARY</p>
@@ -159,6 +160,8 @@
 </template>
 
 <script setup lang="ts">
+import { writeClipboard } from "./clipboard";
+import WorkPromptBuilder from "./WorkPromptBuilder.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type { FormInstance, FormRules } from "element-plus";
 import {
@@ -415,25 +418,6 @@ async function handleDelete(prompt: AiPrompt): Promise<void> {
     ElMessage.error("话术删除失败，请稍后重试");
   } finally {
     deletingId.value = "";
-  }
-}
-
-async function writeClipboard(text: string): Promise<void> {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  document.body.appendChild(textarea);
-  textarea.select();
-  try {
-    if (!document.execCommand("copy")) throw new Error("copy failed");
-  } finally {
-    textarea.remove();
   }
 }
 

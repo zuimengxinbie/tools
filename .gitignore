@@ -5,6 +5,7 @@ node_modules/
 dist/
 dist-ssr/
 stats.html
+tests/
 
 # Local env files
 *.local

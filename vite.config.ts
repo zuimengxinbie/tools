@@ -10,6 +10,7 @@ import { mockDevServerPlugin } from "vite-plugin-mock-dev-server";
 import UnoCSS from "unocss/vite";
 import { resolve } from "path";
 import { name, version } from "./package.json";
+import { workbenchPlugin } from "./dev/workbench";
 
 // 平台名称、版本信息
 const __APP_INFO__ = {
@@ -52,6 +53,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
     },
     plugins: [
       vue(),
+      workbenchPlugin(env.WORKBENCH_TASK_ROOT, env.WORKBENCH_REPO),
       ...(env.VITE_MOCK_DEV_SERVER === "true" ? [mockDevServerPlugin()] : []),
       UnoCSS(),
       // API 自动导入

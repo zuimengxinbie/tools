@@ -59,6 +59,19 @@ export default defineMock([
                 params: null,
               },
             },
+            {
+              path: "inspirations",
+              component: "ai/inspirations/index",
+              name: "InspirationLibrary",
+              meta: {
+                title: "个人灵感库",
+                icon: "el-icon-Sunny",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
           ],
         },
         {
@@ -129,6 +142,19 @@ export default defineMock([
           },
           children: [
             {
+              path: "workbench",
+              component: "ai/workbench/index",
+              name: "DevWorkbench",
+              meta: {
+                title: "研发工作台",
+                icon: "el-icon-Monitor",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
+            {
               path: "assistant",
               component: "ai/assistant/index",
               name: "AiAssistant",
@@ -161,6 +187,19 @@ export default defineMock([
               meta: {
                 title: "接口接入助手",
                 icon: "el-icon-Connection",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
+            {
+              path: "business-logic",
+              component: "ai/business-logic/index",
+              name: "BusinessLogicAssistant",
+              meta: {
+                title: "业务逻辑分析助手",
+                icon: "el-icon-Share",
                 hidden: false,
                 keepAlive: true,
                 alwaysShow: false,
