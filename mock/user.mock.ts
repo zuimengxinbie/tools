@@ -63,119 +63,6 @@ export default defineMock([
       msg: "一切ok",
     },
   },
-
-  {
-    url: "users",
-    method: ["GET"],
-    body: {
-      code: "00000",
-      data: {
-        list: [
-          {
-            id: "2",
-            username: "admin",
-            nickname: "系统管理员",
-            mobile: "17621210366",
-            gender: 1,
-            avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
-            email: "",
-            status: 1,
-            deptId: "1",
-            roleIds: [2],
-          },
-          {
-            id: "3",
-            username: "test",
-            nickname: "测试小用户",
-            mobile: "17621210366",
-            gender: 1,
-            avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
-            email: "youlaitech@163.com",
-            status: 1,
-            deptId: "3",
-            roleIds: [3],
-          },
-        ],
-        total: 2,
-      },
-      msg: "一切ok",
-    },
-  },
-
-  // 新增用户
-  {
-    url: "users",
-    method: ["POST"],
-    body({ body }) {
-      return {
-        code: "00000",
-        data: null,
-        msg: "新增用户" + body.nickname + "成功",
-      };
-    },
-  },
-
-  // 获取用户表单数据
-  {
-    url: "users/:userId/form",
-    method: ["GET"],
-    body: ({ params }) => {
-      return {
-        code: "00000",
-        data: userMap[params.userId],
-        msg: "一切ok",
-      };
-    },
-  },
-  // 修改用户
-  {
-    url: "users/:userId",
-    method: ["PUT"],
-    body({ body }) {
-      return {
-        code: "00000",
-        data: null,
-        msg: "修改用户" + body.nickname + "成功",
-      };
-    },
-  },
-
-  // 删除用户
-  {
-    url: "users/:userId",
-    method: ["DELETE"],
-    body({ params }) {
-      return {
-        code: "00000",
-        data: null,
-        msg: "删除用户" + params.userId + "成功",
-      };
-    },
-  },
-
-  // 重置密码
-  {
-    url: "users/:userId/password/reset",
-    method: ["PUT"],
-    body({ query }) {
-      return {
-        code: "00000",
-        data: null,
-        msg: "重置密码成功，新密码为：" + query.password,
-      };
-    },
-  },
-
-  // 导出Excel
-  {
-    url: "users/export",
-    method: ["GET"],
-    headers: {
-      "Content-Disposition": "attachment; filename=%E7%94%A8%E6%88%B7%E5%88%97%E8%A1%A8.xlsx",
-      "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    },
-  },
-
   {
     url: "users/profile",
     method: ["GET"],
@@ -195,7 +82,6 @@ export default defineMock([
       },
     },
   },
-
   {
     url: "users/profile",
     method: ["PUT"],
@@ -207,7 +93,6 @@ export default defineMock([
       };
     },
   },
-
   {
     url: "users/password",
     method: ["PUT"],
@@ -220,31 +105,3 @@ export default defineMock([
     },
   },
 ]);
-
-// 用户映射表数据
-const userMap: Record<string, any> = {
-  2: {
-    id: "2",
-    username: "admin",
-    nickname: "系统管理员",
-    mobile: "17621210366",
-    gender: 1,
-    avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
-    email: "",
-    status: 1,
-    deptId: "1",
-    roleIds: [2],
-  },
-  3: {
-    id: "3",
-    username: "test",
-    nickname: "测试小用户",
-    mobile: "17621210366",
-    gender: 1,
-    avatar: "https://foruda.gitee.com/images/1723603502796844527/03cdca2a_716974.gif",
-    email: "youlaitech@163.com",
-    status: 1,
-    deptId: "3",
-    roleIds: [3],
-  },
-};

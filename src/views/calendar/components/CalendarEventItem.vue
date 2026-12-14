@@ -47,6 +47,7 @@ withDefaults(
 defineEmits<{ open: [event: UnifiedCalendarEvent] }>();
 
 const sourceLabel: Record<CalendarSource, string> = {
+  time: "任务计时",
   todo: "待办截止",
   reminder: "待办提醒",
   requirement: "个人需求",

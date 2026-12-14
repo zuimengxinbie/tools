@@ -206,11 +206,11 @@
     "title": "降低生活开销",
     "category": "life",
     "priority": "low",
-    "status": "todo",
+    "status": "done",
     "dueDate": "2026-12-31",
     "remindAt": "",
     "tags": ["停车费", "房租"],
-    "progress": 0,
+    "progress": 100,
     "repeat": "none",
     "starred": false,
     "description": "<ul><li>降低房租</li><li>降低停车费</li></ul><p><br></p>",
@@ -231,8 +231,8 @@
       }
     ],
     "createdAt": "2026-06-01 15:35",
-    "updatedAt": "2026-06-01 15:35",
-    "finishedAt": "",
+    "updatedAt": "2026-12-14 10:39",
+    "finishedAt": "2026-12-14 10:39",
     "budget": 0
   },
   {

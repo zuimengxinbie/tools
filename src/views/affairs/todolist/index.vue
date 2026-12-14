@@ -17,10 +17,13 @@
             </el-tag>
           </span>
           <div class="header-actions">
+            <WeeklyReport />
             <el-tooltip content="重新从数据文件加载" placement="top">
               <el-button @click="handleReload">重新加载</el-button>
             </el-tooltip>
-            <el-button type="primary" @click="handleAdd">新增待办</el-button>
+            <el-button type="primary" :disabled="!tasks.ready || loading" @click="handleAdd">
+              新增待办
+            </el-button>
           </div>
         </div>
       </template>
@@ -168,6 +171,19 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="累计用时" width="150" align="center">
+          <template #default="{ row }: { row: TodoItem }">
+            {{ duration(elapsed(row, clock.getTime())) }}
+            <el-button
+              v-if="row.status === 'todo' || row.status === 'doing'"
+              link
+              :type="running(row) ? 'warning' : 'primary'"
+              @click.stop="tasks.toggleTimer(row)"
+            >
+              {{ running(row) ? "暂停" : "开始" }}
+            </el-button>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="90" align="center">
           <template #default="{ row }: { row: TodoItem }">
             <el-tag :type="statusMap[row.status]?.tagType" size="small">
@@ -282,7 +298,12 @@
 <script setup lang="ts">
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Search, Star, StarFilled } from "@element-plus/icons-vue";
-import AffairsAPI, {
+import WeeklyReport from "@/components/WeeklyReport.vue";
+import { useTasks } from "@/stores/tasks";
+import { storeToRefs } from "pinia";
+import { useNow } from "@vueuse/core";
+import { running, elapsed, duration } from "@/utils/taskTime";
+import {
   type TodoItem,
   type TodoCategory,
   type TodoPriority,
@@ -306,104 +327,12 @@ import TodoDetail from "./components/TodoDetail.vue";
 defineOptions({ name: "Todolist" });
 
 /* ---------------- 数据加载 ---------------- */
-const todoList = ref<TodoItem[]>([]);
-const loading = ref(false);
-type AutoSaveStatus = "saved" | "pending" | "saving" | "error";
-type AutoSaveTagType = "success" | "warning" | "info" | "danger";
-
-const AUTO_SAVE_DELAY = 400;
-const autoSaveStatus = ref<AutoSaveStatus>("saved");
-const autoSaveMeta = computed<{ text: string; type: AutoSaveTagType }>(() => {
-  switch (autoSaveStatus.value) {
-    case "pending":
-      return { text: "等待自动保存", type: "warning" };
-    case "saving":
-      return { text: "保存中…", type: "info" };
-    case "error":
-      return { text: "保存失败，点击重试", type: "danger" };
-    default:
-      return { text: "已自动保存", type: "success" };
-  }
-});
-
-let hydrating = true;
-let changeVersion = 0;
-let savedVersion = 0;
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-let saveWorker: Promise<void> | null = null;
-
-const clearSaveTimer = () => {
-  if (saveTimer) {
-    clearTimeout(saveTimer);
-    saveTimer = undefined;
-  }
-};
-
-const runSaveQueue = async () => {
-  while (savedVersion < changeVersion) {
-    const version = changeVersion;
-    const snapshot: TodoItem[] = JSON.parse(JSON.stringify(todoList.value));
-    autoSaveStatus.value = "saving";
-
-    try {
-      await AffairsAPI.saveTodos(snapshot);
-      savedVersion = version;
-      autoSaveStatus.value = savedVersion < changeVersion ? "pending" : "saved";
-    } catch {
-      autoSaveStatus.value = "error";
-      ElMessage.error("自动保存失败，请点击保存状态重试");
-      break;
-    }
-  }
-};
-
-const flushAutoSave = () => {
-  clearSaveTimer();
-  if (!saveWorker && savedVersion < changeVersion) {
-    saveWorker = runSaveQueue().finally(() => {
-      saveWorker = null;
-    });
-  }
-  return saveWorker ?? Promise.resolve();
-};
-
-const scheduleAutoSave = () => {
-  clearSaveTimer();
-  saveTimer = setTimeout(() => {
-    saveTimer = undefined;
-    void flushAutoSave();
-  }, AUTO_SAVE_DELAY);
-};
-
-watch(
-  todoList,
-  () => {
-    if (hydrating) return;
-    changeVersion += 1;
-    autoSaveStatus.value = "pending";
-    scheduleAutoSave();
-  },
-  { deep: true, flush: "post" }
-);
-
-const loadList = async () => {
-  loading.value = true;
-  hydrating = true;
-  try {
-    const list = (await AffairsAPI.getTodos()) || [];
-    todoList.value = list;
-    await nextTick();
-    changeVersion = 0;
-    savedVersion = 0;
-    autoSaveStatus.value = "saved";
-  } finally {
-    hydrating = false;
-    loading.value = false;
-  }
-};
-
-onMounted(loadList);
-
+const tasks = useTasks();
+const { todoList, loading, autoSaveMeta, autoSaveStatus } = storeToRefs(tasks);
+const { flushAutoSave, loadList, defaultTodo, nextId } = tasks;
+const clock = useNow({ interval: 1000 });
+const route = useRoute();
+onMounted(() => tasks.ensure().catch(() => ElMessage.error("待办加载失败，请重新加载")));
 const handleReload = async () => {
   await flushAutoSave();
   if (autoSaveStatus.value === "error") {
@@ -420,7 +349,7 @@ const handleSaveStatusClick = () => {
 };
 
 onBeforeUnmount(() => {
-  if (savedVersion < changeVersion) void flushAutoSave();
+  void flushAutoSave();
 });
 
 /* ---------------- 筛选 / 分页 / 排序 ---------------- */
@@ -590,7 +519,7 @@ const handleBatchDone = async () => {
   });
   const ids = new Set(selectedRows.value.map((r) => r.id));
   todoList.value = todoList.value.map((t) =>
-    ids.has(t.id)
+    ids.has(t.id) && t.status !== "done"
       ? { ...t, status: "done", progress: 100, finishedAt: nowStr(), updatedAt: nowStr() }
       : t
   );
@@ -634,30 +563,6 @@ const editVisible = ref(false);
 const isEdit = ref(false);
 const editData = ref<TodoItem>(defaultTodo());
 
-function defaultTodo(): TodoItem {
-  return {
-    id: 0,
-    title: "",
-    category: "work",
-    priority: "medium",
-    status: "todo",
-    dueDate: "",
-    remindAt: "",
-    tags: [],
-    progress: 0,
-    repeat: "none",
-    starred: false,
-    description: "",
-    checklist: [],
-    createdAt: "",
-    updatedAt: "",
-    finishedAt: "",
-    budget: undefined,
-  };
-}
-
-const nextId = () => (todoList.value.reduce((m, t) => Math.max(m, t.id), 0) || 0) + 1;
-
 const handleAdd = () => {
   isEdit.value = false;
   editData.value = defaultTodo();
@@ -673,6 +578,7 @@ const handleEdit = (row: TodoItem) => {
 const handleClone = (row: TodoItem) => {
   const copy: TodoItem = JSON.parse(JSON.stringify(row));
   copy.id = nextId();
+  copy.sessions = [];
   copy.title = `${row.title} (副本)`;
   copy.status = "todo";
   copy.progress = 0;
@@ -699,6 +605,7 @@ const handleSubmit = (payload: TodoItem) => {
   }
 
   if (!isEdit.value) {
+    payload.sessions = [];
     payload.id = nextId();
     payload.createdAt = nowStr();
     payload.updatedAt = nowStr();
@@ -707,7 +614,12 @@ const handleSubmit = (payload: TodoItem) => {
   } else {
     payload.updatedAt = nowStr();
     const idx = todoList.value.findIndex((r) => r.id === payload.id);
-    if (idx > -1) todoList.value[idx] = payload;
+    if (idx > -1)
+      todoList.value[idx] = {
+        ...todoList.value[idx],
+        ...payload,
+        sessions: todoList.value[idx].sessions,
+      };
     ElMessage.success("修改成功");
   }
   editVisible.value = false;
@@ -758,17 +670,29 @@ const handleDelete = async (row: TodoItem) => {
   todoList.value = todoList.value.filter((r) => r.id !== row.id);
   ElMessage.success("已删除");
 };
+watch(
+  () => [route.query.calendarId, tasks.ready],
+  () => {
+    if (route.name !== "Todolist" || !tasks.ready) return;
+    const item = todoList.value.find((t) => String(t.id) === route.query.calendarId);
+    if (item) handleView(item);
+  },
+  { immediate: true, flush: "post" }
+);
 </script>
 
 <style lang="scss" scoped>
 .card-header {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   align-items: center;
   justify-content: space-between;
 }
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }

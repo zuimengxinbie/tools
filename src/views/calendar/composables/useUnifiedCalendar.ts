@@ -1,4 +1,6 @@
-import { computed, onMounted, ref } from "vue";
+import { duration } from "@/utils/taskTime";
+import { useTasks } from "@/stores/tasks";
+import { computed, onActivated, onMounted, ref } from "vue";
 import { useNow } from "@vueuse/core";
 import AffairsAPI, { type Requirement, type TodoItem } from "@/api/affairs";
 import TravelAPI, { type HolidayPlan, type WeekendTrip } from "@/api/travel";
@@ -88,6 +90,39 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
   return todos.flatMap((todo) => {
     const events: UnifiedCalendarEvent[] = [];
     const status = todoStatus(todo);
+    const days = new Map<string, number>();
+    for (const { start, end } of todo.sessions ?? []) {
+      if (
+        !end ||
+        end <= start ||
+        !Number.isSafeInteger(start) ||
+        start < 0 ||
+        !Number.isSafeInteger(end) ||
+        end > Date.now()
+      )
+        continue;
+      let cursor = start;
+      while (cursor < end) {
+        const key = toDateKey(new Date(cursor));
+        const until = Math.min(end, +fromDateKey(addDays(key, 1)));
+        if (!(until > cursor)) break;
+        days.set(key, (days.get(key) ?? 0) + until - cursor);
+        cursor = until;
+      }
+    }
+    for (const [date, ms] of days) {
+      events.push({
+        id: "time-" + todo.id + "-" + date,
+        entityId: String(todo.id),
+        source: "time",
+        group: "affairs",
+        title: todo.title,
+        subtitle: "已记录 " + duration(ms),
+        date,
+        status: "completed",
+        route: { path: "/affairs/todolist", query: { calendarId: String(todo.id) } },
+      });
+    }
     if (todo.dueDate) {
       events.push({
         id: `todo-due-${todo.id}`,
@@ -203,12 +238,15 @@ function reservationEvents(reservations: Reservation[]): UnifiedCalendarEvent[] 
 export function useUnifiedCalendar() {
   const businessStore = useBusinessStore();
   const now = useNow({ interval: 60_000 });
-  const todos = ref<TodoItem[]>([]);
+  const tasks = useTasks();
   const requirements = ref<Requirement[]>([]);
   const weekendTrips = ref<WeekendTrip[]>([]);
   const holidayPlans = ref<HolidayPlan[]>([]);
   const loading = ref(false);
-  const errors = ref<string[]>([]);
+  const failures = ref<
+    Partial<Record<"tasks" | "requirements" | "weekend" | "holiday" | "business", string>>
+  >({});
+  const errors = computed(() => Object.values(failures.value));
   const lastUpdatedAt = ref<Date>();
   const enabledGroups = ref<CalendarSourceGroup[]>(["affairs", "travel", "business"]);
 
@@ -216,7 +254,7 @@ export function useUnifiedCalendar() {
   const allEvents = computed(() =>
     sortCalendarEvents(
       [
-        ...todoEvents(todos.value),
+        ...todoEvents(tasks.todoList),
         ...requirementEvents(requirements.value),
         ...weekendEvents(weekendTrips.value),
         ...holidayEvents(holidayPlans.value),
@@ -278,33 +316,38 @@ export function useUnifiedCalendar() {
   async function load(forceBusiness = false): Promise<void> {
     if (loading.value) return;
     loading.value = true;
-    errors.value = [];
+    failures.value = {};
     const results = await Promise.allSettled([
-      AffairsAPI.getTodos(),
+      forceBusiness ? tasks.refresh() : tasks.ensure(),
       AffairsAPI.getRequirements(),
       TravelAPI.getWeekendList(),
       TravelAPI.getHolidayList(),
       businessStore.initialize(forceBusiness),
     ]);
 
-    if (results[0].status === "fulfilled") todos.value = results[0].value || [];
-    else errors.value.push("待办数据加载失败");
+    if (results[0].status === "rejected") failures.value.tasks = "待办数据加载失败";
     if (results[1].status === "fulfilled") requirements.value = results[1].value || [];
-    else errors.value.push("个人需求加载失败");
+    else failures.value.requirements = "个人需求加载失败";
     if (results[2].status === "fulfilled") weekendTrips.value = results[2].value || [];
-    else errors.value.push("周末行程加载失败");
+    else failures.value.weekend = "周末行程加载失败";
     if (results[3].status === "fulfilled") holidayPlans.value = results[3].value || [];
-    else errors.value.push("假日行程加载失败");
-    if (results[4].status === "rejected") errors.value.push("咖啡预定加载失败");
+    else failures.value.holiday = "假日行程加载失败";
+    if (results[4].status === "rejected") failures.value.business = "咖啡预定加载失败";
 
     lastUpdatedAt.value = new Date();
     loading.value = false;
   }
 
   onMounted(() => void load());
+  onActivated(() => {
+    if (lastUpdatedAt.value) void load();
+  });
 
   return {
     now,
+    weekendTrips,
+    holidayPlans,
+    failures,
     todayKey,
     events,
     enabledGroups,

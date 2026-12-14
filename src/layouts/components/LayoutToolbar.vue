@@ -1,5 +1,6 @@
 <template>
   <div :class="['navbar-actions', navbarActionsClass]">
+    <QuickInbox />
     <!-- 桌面端工具项 -->
     <template v-if="isDesktop">
       <!-- 搜索 -->
@@ -67,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import QuickInbox from "@/components/QuickInbox.vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { defaults } from "@/settings";

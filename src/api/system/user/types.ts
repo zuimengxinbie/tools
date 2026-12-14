@@ -1,9 +1,3 @@
-/**
- * User 用户类型定义
- */
-
-import type { BaseQueryParams } from "@/api/common";
-
 /** 登录用户信息 */
 export interface UserInfo {
   /** 用户ID */
@@ -20,68 +14,6 @@ export interface UserInfo {
   roles: string[];
   /** 权限集合 */
   perms: string[];
-}
-
-/** 用户分页查询参数 */
-export interface UserQueryParams extends BaseQueryParams {
-  /** 搜索关键字 */
-  keywords?: string;
-  /** 用户状态 */
-  status?: number;
-  /** 部门ID */
-  deptId?: string;
-  /** 创建时间 */
-  createTime?: [string, string];
-}
-
-/** 用户分页对象 */
-export interface UserItem {
-  /** 用户ID */
-  id: string;
-  /** 用户头像地址 */
-  avatar?: string;
-  /** 创建时间 */
-  createTime?: Date;
-  /** 部门名称 */
-  deptName?: string;
-  /** 用户邮箱 */
-  email?: string;
-  /** 性别 */
-  gender?: number;
-  /** 手机号 */
-  mobile?: string;
-  /** 用户昵称 */
-  nickname?: string;
-  /** 角色名称，多个使用英文逗号(,)分割 */
-  roleNames?: string;
-  /** 用户状态(1:启用;0:禁用) */
-  status?: number;
-  /** 用户名 */
-  username?: string;
-}
-
-/** 用户表单对象 */
-export interface UserForm {
-  /** 用户ID */
-  id?: string;
-  /** 用户头像 */
-  avatar?: string;
-  /** 部门ID */
-  deptId?: string;
-  /** 用户邮箱 */
-  email?: string;
-  /** 性别 */
-  gender?: number;
-  /** 手机号 */
-  mobile?: string;
-  /** 用户昵称 */
-  nickname?: string;
-  /** 角色ID集合 */
-  roleIds?: number[];
-  /** 用户状态(1:正常;0:禁用) */
-  status?: number;
-  /** 用户名 */
-  username?: string;
 }
 
 /** 个人中心用户信息 */

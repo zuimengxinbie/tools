@@ -29,6 +29,7 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: Layout,
     redirect: "/dashboard",
     children: [
+      { path: "calendar", redirect: "/calendar/unified", meta: { hidden: true } },
       {
         path: "dashboard",
         component: () => import("@/views/dashboard/index.vue"),
@@ -63,12 +64,6 @@ export const constantRoutes: RouteRecordRaw[] = [
         name: "MyNotice",
         component: () => import("@/views/profile/notice/index.vue"),
         meta: { title: "我的通知", icon: "user", hidden: true },
-      },
-      {
-        path: "/detail/:id(\\d+)",
-        name: "DemoDetail",
-        component: () => import("@/views/demo/detail.vue"),
-        meta: { title: "详情页缓存", icon: "user", hidden: true, keepAlive: true },
       },
     ],
   },

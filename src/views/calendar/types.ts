@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from "vue-router";
 
 export type CalendarSource =
+  | "time"
   | "todo"
   | "reminder"
   | "requirement"

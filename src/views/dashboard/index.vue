@@ -24,10 +24,10 @@
           <button
             type="button"
             class="action-button action-button--primary"
-            @click="go('/business/cashier')"
+            @click="tasks.inboxOpen = true"
           >
-            <el-icon><CoffeeCup /></el-icon>
-            开始营业
+            <el-icon><Plus /></el-icon>
+            快捷记录
             <el-icon class="action-button__arrow"><ArrowRight /></el-icon>
           </button>
           <button
@@ -59,6 +59,7 @@
         </div>
       </div>
     </section>
+    <TodayAgenda :calendar="calendar" />
     <section class="overview-section" aria-labelledby="overview-title">
       <header class="section-heading">
         <div>
@@ -175,7 +176,7 @@
           class="overview-card overview-card--affairs"
           role="link"
           tabindex="0"
-          aria-label="进入事务管理"
+          aria-label="进入个人管理"
           @click="go('/affairs/todolist')"
           @keydown.enter="go('/affairs/todolist')"
           @keydown.space.prevent="go('/affairs/todolist')"
@@ -187,7 +188,7 @@
             </div>
             <div>
               <p>FOCUS QUEUE</p>
-              <h3>事务管理</h3>
+              <h3>个人管理</h3>
             </div>
             <el-icon class="card-arrow"><ArrowRight /></el-icon>
           </header>
@@ -276,10 +277,13 @@
 </template>
 
 <script setup lang="ts">
+import TodayAgenda from "./TodayAgenda.vue";
+import { useTasks } from "@/stores/tasks";
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessageBox } from "element-plus";
 import {
+  Plus,
   ArrowRight,
   CoffeeCup,
   Location,
@@ -297,10 +301,12 @@ import { useDashboardOverview } from "./composables/useDashboardOverview";
 defineOptions({ name: "Dashboard", inheritAttrs: false });
 
 const router = useRouter();
+const tasks = useTasks();
 const userStore = useUserStore();
 const { recentMenus, clearRecentMenus, formatVisitTime } = useRecentMenus();
 const {
   now,
+  calendar,
   businessState,
   travelState,
   affairsState,

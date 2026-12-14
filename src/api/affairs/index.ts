@@ -72,7 +72,14 @@ export interface ExpenseItem {
   date: string;
 }
 
+export interface TimeSession {
+  start: number;
+  end?: number;
+}
+
 export interface TodoItem {
+  inbox?: boolean;
+  sessions?: TimeSession[];
   id: number;
   title: string;
   category: TodoCategory;
@@ -159,8 +166,12 @@ const AffairsAPI = {
   getTodos() {
     return request<any, TodoItem[]>({ url: `${BASE}/todolist`, method: "get" });
   },
-  saveTodos(list: TodoItem[]) {
-    return request<any, number>({ url: `${BASE}/todolist`, method: "put", data: list });
+  saveTodos(list: TodoItem[], previous: TodoItem[]) {
+    return request<any, number>({
+      url: `${BASE}/todolist`,
+      method: "put",
+      data: { list, previous },
+    });
   },
   getGroupBuildings() {
     return request<any, GroupBuildingSignup[]>({

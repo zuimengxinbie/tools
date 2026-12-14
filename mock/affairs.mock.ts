@@ -1,3 +1,4 @@
+import type { TimeSession, TodoItem } from "../src/api/affairs";
 import fs from "node:fs";
 import path from "node:path";
 import { defineMock } from "./base";
@@ -30,6 +31,40 @@ const writeJson = (file: string, data: unknown) => {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
 };
 
+function validSessions(list: TodoItem[]) {
+  let active = 0;
+  return list.every((item) => {
+    if (
+      !item ||
+      typeof item.title !== "string" ||
+      (item.inbox && (!item.title.trim() || item.title.length > 500))
+    )
+      return false;
+    if (item.sessions === undefined) return true;
+    return (
+      Array.isArray(item.sessions) &&
+      item.sessions.every((s: TimeSession, index, sessions) => {
+        if (
+          !s ||
+          !Number.isSafeInteger(s.start) ||
+          s.start < 0 ||
+          s.start > Date.now() ||
+          s.start < (sessions[index - 1]?.end ?? 0)
+        )
+          return false;
+        if (s.end === undefined)
+          return (
+            !item.inbox &&
+            item.status === "doing" &&
+            index === sessions.length - 1 &&
+            ++active === 1
+          );
+        return Number.isSafeInteger(s.end) && s.end >= s.start && s.end <= Date.now();
+      })
+    );
+  });
+}
+
 export default defineMock([
   {
     url: "affairs/requirements",
@@ -58,7 +93,7 @@ export default defineMock([
     method: ["GET"],
     body: () => ({
       code: "00000",
-      data: readJson(TODOLIST_FILE),
+      data: JSON.parse(fs.readFileSync(TODOLIST_FILE, "utf8")),
       msg: "一切ok",
     }),
   },
@@ -66,8 +101,23 @@ export default defineMock([
     url: "affairs/todolist",
     method: ["PUT"],
     body: ({ body }) => {
-      const list = Array.isArray(body) ? body : [];
-      writeJson(TODOLIST_FILE, list);
+      const { list, previous } = body ?? {};
+      const current = JSON.parse(fs.readFileSync(TODOLIST_FILE, "utf8"));
+      if (
+        !Array.isArray(list) ||
+        !Array.isArray(current) ||
+        JSON.stringify(previous) !== JSON.stringify(current)
+      ) {
+        return { code: "B0001", msg: "待办数据已变化，请重新加载后再试" };
+      }
+      if (!validSessions(list)) return { code: "B0001", msg: "收集内容或计时记录无效" };
+      const tmp = TODOLIST_FILE + ".tmp";
+      try {
+        fs.writeFileSync(tmp, JSON.stringify(list, null, 2), "utf8");
+        fs.renameSync(tmp, TODOLIST_FILE);
+      } finally {
+        if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+      }
       return {
         code: "00000",
         data: list.length,

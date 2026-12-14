@@ -1,7 +1,6 @@
-import { computed, onMounted, ref } from "vue";
-import { useNow } from "@vueuse/core";
-import TravelAPI, { type HolidayPlan, type WeekendTrip } from "@/api/travel";
-import AffairsAPI, { type TodoItem } from "@/api/affairs";
+import { computed, type ComputedRef } from "vue";
+import { useUnifiedCalendar } from "@/views/calendar/composables/useUnifiedCalendar";
+import { useTasks } from "@/stores/tasks";
 import { useBusinessStore } from "@/stores/business";
 
 export type DashboardLoadState = "loading" | "ready" | "error";
@@ -30,22 +29,29 @@ function dateDistance(date: string, now: Date): number {
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "数据暂时未能抵达";
-}
-
 export function useDashboardOverview() {
   const businessStore = useBusinessStore();
-  const now = useNow({ interval: 60_000 });
-  const businessState = ref<DashboardLoadState>("loading");
-  const travelState = ref<DashboardLoadState>("loading");
-  const affairsState = ref<DashboardLoadState>("loading");
-  const businessError = ref("");
-  const travelError = ref("");
-  const affairsError = ref("");
-  const weekendTrips = ref<WeekendTrip[]>([]);
-  const holidayTrips = ref<HolidayPlan[]>([]);
-  const todos = ref<TodoItem[]>([]);
+  const calendar = useUnifiedCalendar();
+  const {
+    now,
+    weekendTrips,
+    holidayPlans: holidayTrips,
+    failures,
+    loading,
+    lastUpdatedAt,
+  } = calendar;
+  const businessError = computed(() => failures.value.business ?? "");
+  const affairsError = computed(() => failures.value.tasks ?? "");
+  const travelError = computed(() =>
+    failures.value.weekend && failures.value.holiday ? "行程加载失败" : ""
+  );
+  const state = (error: ComputedRef<string>) =>
+    computed<DashboardLoadState>(() =>
+      loading.value || !lastUpdatedAt.value ? "loading" : error.value ? "error" : "ready"
+    );
+  const reload = () => calendar.load(true);
+  const tasks = useTasks();
+  const todos = computed(() => tasks.todoList);
 
   const businessSummary = computed(() => {
     const validOrders = businessStore.orders.filter((order) => order.status !== "voided");
@@ -107,64 +113,20 @@ export function useDashboardOverview() {
       dueDays: nextTodo?.dueDate ? dateDistance(nextTodo.dueDate, now.value) : null,
     };
   });
-  async function loadBusiness() {
-    businessState.value = "loading";
-    businessError.value = "";
-    try {
-      await businessStore.initialize();
-      businessState.value = "ready";
-    } catch (error) {
-      businessError.value = getErrorMessage(error);
-      businessState.value = "error";
-    }
-  }
-
-  async function loadTravel() {
-    travelState.value = "loading";
-    travelError.value = "";
-    const [weekendResult, holidayResult] = await Promise.allSettled([
-      TravelAPI.getWeekendList(),
-      TravelAPI.getHolidayList(),
-    ]);
-    if (weekendResult.status === "fulfilled") weekendTrips.value = weekendResult.value || [];
-    if (holidayResult.status === "fulfilled") holidayTrips.value = holidayResult.value || [];
-    if (weekendResult.status === "rejected" && holidayResult.status === "rejected") {
-      travelError.value = getErrorMessage(weekendResult.reason);
-      travelState.value = "error";
-      return;
-    }
-    travelState.value = "ready";
-  }
-
-  async function loadAffairs() {
-    affairsState.value = "loading";
-    affairsError.value = "";
-    try {
-      todos.value = (await AffairsAPI.getTodos()) || [];
-      affairsState.value = "ready";
-    } catch (error) {
-      affairsError.value = getErrorMessage(error);
-      affairsState.value = "error";
-    }
-  }
-
-  onMounted(() => {
-    void Promise.allSettled([loadBusiness(), loadTravel(), loadAffairs()]);
-  });
-
   return {
+    calendar,
     now,
-    businessState,
-    travelState,
-    affairsState,
-    businessError,
-    travelError,
-    affairsError,
     businessSummary,
     nextTrip,
     affairsSummary,
-    loadBusiness,
-    loadTravel,
-    loadAffairs,
+    businessError,
+    travelError,
+    affairsError,
+    businessState: state(businessError),
+    travelState: state(travelError),
+    affairsState: state(affairsError),
+    loadBusiness: reload,
+    loadTravel: reload,
+    loadAffairs: reload,
   };
 }
