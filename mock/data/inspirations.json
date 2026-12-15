@@ -1,5 +1,25 @@
 [
   {
+    "title": "剪辑",
+    "content": "墨镜显化",
+    "tags": ["剪辑"],
+    "id": "dd52e55b-eb1b-4604-8547-d8e512942243",
+    "favorite": false,
+    "archived": false,
+    "createdAt": "2026-12-15T05:40:41.843Z",
+    "updatedAt": "2026-12-15T05:40:41.843Z"
+  },
+  {
+    "title": "文案",
+    "tags": ["文案"],
+    "favorite": false,
+    "archived": false,
+    "createdAt": "2026-12-15T05:40:05.813Z",
+    "updatedAt": "2026-12-15T05:40:05.813Z",
+    "content": "盈盈赴暖，事事舒然",
+    "id": "307a7358-67dc-4d75-abc3-94ae1e1aa3e4"
+  },
+  {
     "title": "卖自己加工烤肠",
     "tags": ["创业"],
     "favorite": false,

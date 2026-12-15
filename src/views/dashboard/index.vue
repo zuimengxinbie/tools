@@ -33,7 +33,7 @@
           <button
             type="button"
             class="action-button action-button--ghost"
-            @click="go('/calendar/unified')"
+            @click="scrollToAgenda()"
           >
             查看今日事务
           </button>
@@ -59,7 +59,7 @@
         </div>
       </div>
     </section>
-    <TodayAgenda :calendar="calendar" />
+    <TodayAgenda id="today-agenda" :calendar="calendar" />
     <section class="overview-section" aria-labelledby="overview-title">
       <header class="section-heading">
         <div>
@@ -176,10 +176,10 @@
           class="overview-card overview-card--affairs"
           role="link"
           tabindex="0"
-          aria-label="进入个人管理"
-          @click="go('/affairs/todolist')"
-          @keydown.enter="go('/affairs/todolist')"
-          @keydown.space.prevent="go('/affairs/todolist')"
+          aria-label="查看今日安排"
+          @click="scrollToAgenda()"
+          @keydown.enter="scrollToAgenda()"
+          @keydown.space.prevent="scrollToAgenda()"
         >
           <div class="overview-card__beam" />
           <header class="overview-card__header">
@@ -412,6 +412,9 @@ async function handleClearRecentMenus() {
   } catch {
     // 用户取消时保持原有记录。
   }
+}
+function scrollToAgenda() {
+  document.getElementById("today-agenda")?.scrollIntoView({ block: "center" });
 }
 </script>
 

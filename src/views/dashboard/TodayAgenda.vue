@@ -9,22 +9,22 @@
       <el-button link @click="load(true)">重试</el-button>
     </el-alert>
     <div class="metrics">
-      <button @click="router.push('/affairs/todolist')">
+      <div>
         进行中
         <b>{{ active.length }}</b>
-      </button>
-      <button @click="router.push('/calendar/unified')">
+      </div>
+      <div>
         已逾期事件
         <b>{{ overdueEvents.length }}</b>
-      </button>
+      </div>
       <button @click="tasks.inboxOpen = true">
         待整理
         <b>{{ tasks.inbox.length }}</b>
       </button>
-      <button @click="router.push('/affairs/todolist')">
+      <div>
         本周投入
         <b>{{ duration(summary.total) }}</b>
-      </button>
+      </div>
     </div>
     <div class="columns">
       <div v-for="group in groups" :key="group.label">
@@ -34,7 +34,8 @@
           v-for="event in group.items.slice(0, 5)"
           :key="event.id"
           class="entry"
-          @click="router.push(event.route)"
+          :disabled="!event.route"
+          @click="event.route && router.push(event.route)"
         >
           <time>{{ group.today ? event.time || "全天" : event.date.slice(5) }}</time>
           <span>{{ event.title }}</span>
@@ -45,14 +46,14 @@
   </section>
 </template>
 <script setup lang="ts">
-import type { useUnifiedCalendar } from "@/views/calendar/composables/useUnifiedCalendar";
+import type { useDashboardAgenda } from "@/views/dashboard/composables/useDashboardAgenda";
 import { useTasks } from "@/stores/tasks";
 import { duration, weekly } from "@/utils/taskTime";
 import WeeklyReport from "@/components/WeeklyReport.vue";
 const router = useRouter();
 const tasks = useTasks();
 const props = defineProps<{
-  calendar: ReturnType<typeof useUnifiedCalendar>;
+  calendar: ReturnType<typeof useDashboardAgenda>;
 }>();
 const { now, todayEvents, upcomingEvents, overdueEvents, errors, loading, load } = props.calendar;
 const summary = computed(() => weekly(tasks.todoList, now.value));
@@ -103,7 +104,10 @@ button {
   background: transparent;
   border: 0;
 }
-.metrics button {
+button:disabled {
+  cursor: default;
+}
+.metrics > * {
   padding: 16px;
   color: var(--dash-muted);
   background: var(--el-fill-color-light);
@@ -133,8 +137,7 @@ p {
   color: var(--dash-muted);
 }
 time,
-button:hover,
-b:hover {
+button:enabled:hover {
   color: var(--dash-blue);
 }
 @media (max-width: 760px) {

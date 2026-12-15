@@ -38,16 +38,6 @@
     <div v-loading="tasks.loading">
       <div class="actions">
         <strong>待整理 · {{ tasks.inbox.length }}</strong>
-        <el-button
-          link
-          type="primary"
-          @click="
-            tasks.inboxOpen = false;
-            router.push('/affairs/todolist');
-          "
-        >
-          查看待办 →
-        </el-button>
       </div>
       <el-empty v-if="tasks.ready && !tasks.inbox.length" description="收集箱已清空" />
       <article v-for="item in tasks.inbox" :key="item.id">
@@ -66,7 +56,6 @@
 import { useTasks } from "@/stores/tasks";
 import { useEventListener } from "@vueuse/core";
 const tasks = useTasks();
-const router = useRouter();
 const input = ref<{ focus: () => void }>();
 const draft = ref("");
 function add() {

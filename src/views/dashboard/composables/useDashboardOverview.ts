@@ -1,5 +1,5 @@
 import { computed, type ComputedRef } from "vue";
-import { useUnifiedCalendar } from "@/views/calendar/composables/useUnifiedCalendar";
+import { useDashboardAgenda } from "@/views/dashboard/composables/useDashboardAgenda";
 import { useTasks } from "@/stores/tasks";
 import { useBusinessStore } from "@/stores/business";
 
@@ -31,7 +31,7 @@ function dateDistance(date: string, now: Date): number {
 
 export function useDashboardOverview() {
   const businessStore = useBusinessStore();
-  const calendar = useUnifiedCalendar();
+  const calendar = useDashboardAgenda();
   const {
     now,
     weekendTrips,

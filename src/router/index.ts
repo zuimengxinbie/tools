@@ -29,7 +29,6 @@ export const constantRoutes: RouteRecordRaw[] = [
     component: Layout,
     redirect: "/dashboard",
     children: [
-      { path: "calendar", redirect: "/calendar/unified", meta: { hidden: true } },
       {
         path: "dashboard",
         component: () => import("@/views/dashboard/index.vue"),

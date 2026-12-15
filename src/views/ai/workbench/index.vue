@@ -16,6 +16,12 @@
       type="error"
       :closable="false"
     />
+    <el-alert
+      v-if="temporary"
+      title="浏览器存储不可用，已读记录仅在当前页面保留"
+      type="warning"
+      :closable="false"
+    />
     <div v-if="data" class="layout">
       <aside>
         <el-input v-model="query" clearable placeholder="搜索需求编号或文档名" />
@@ -27,6 +33,9 @@
             @click="selected = item.id"
           >
             <b>#{{ item.id }}</b>
+            <el-tag v-if="changes[item.id]?.length" type="warning" size="small">
+              {{ changes[item.id].length }} 未读
+            </el-tag>
             <el-tag v-if="item.id === match" size="small">当前分支</el-tag>
             <small>
               {{ item.files.length }} 份文档 · {{ new Date(item.updated).toLocaleDateString() }}
@@ -43,7 +52,24 @@
               定位 #{{ match }}
             </el-button>
           </div>
-          <small>{{ data.repo }} {{ git ? " · " + git.driver : "" }}</small>
+          <div v-if="task" class="repo-picker">
+            <el-select
+              :model-value="manualRepo"
+              placeholder="自动匹配代码仓库"
+              aria-label="当前需求的代码仓库"
+              @change="setRepository"
+            >
+              <el-option label="自动匹配代码仓库" value="" />
+              <el-option
+                v-for="entry in repositories"
+                :key="entry.path"
+                :label="entry.path"
+                :value="entry.path"
+              />
+            </el-select>
+            <small>{{ choice.reason }} · 仅对 #{{ task.id }} 生效</small>
+          </div>
+          <small>{{ choice.path }} {{ git ? " · " + git.driver : "" }}</small>
           <template v-if="git">
             <p>
               <el-tag>{{ git.branch }}</el-tag>
@@ -76,6 +102,7 @@
             </el-collapse>
             <small v-else>{{ git.compared ? "未发现文件改动" : "暂无本地改动" }}</small>
           </template>
+          <el-alert v-else-if="!choice.path" type="info" :title="choice.reason" :closable="false" />
           <el-alert
             v-else
             type="warning"
@@ -86,10 +113,61 @@
         <section v-if="task">
           <div class="row">
             <h2>#{{ task.id }} · 需求资料</h2>
-            <el-button link type="primary" @click="copy(task.path)">复制目录</el-button>
+            <div class="actions">
+              <el-button link type="primary" @click="copy(task.path)">复制目录</el-button>
+              <el-button type="primary" :disabled="!!error" @click="openAssistant">
+                进入需求助手
+              </el-button>
+            </div>
           </div>
-          <el-select v-if="task.files.length" v-model="doc" placeholder="选择主文档">
-            <el-option v-for="file in task.files" :key="file" :value="file" :label="file" />
+          <div v-if="changes[task.id]?.length">
+            <div class="row">
+              <b>自上次已读后 · {{ changes[task.id].length }} 份变化</b>
+              <el-button
+                link
+                type="primary"
+                :loading="saving"
+                :disabled="loading || !!error"
+                @click="markRead"
+              >
+                标记本需求已读
+              </el-button>
+            </div>
+            <div class="updates">
+              <div v-for="{ type, file } in changes[task.id]" :key="file.path" class="file">
+                <el-tag
+                  size="small"
+                  :type="type === '删除' ? 'danger' : type === '新增' ? 'success' : 'warning'"
+                >
+                  {{ type }}
+                </el-tag>
+                {{ file.path }}
+                <small>
+                  {{ type === "删除" ? "删除前修改于" : "修改于" }}
+                  {{ new Date(file.modifiedAt!).toLocaleString() }}
+                </small>
+              </div>
+            </div>
+          </div>
+          <small v-else-if="!changes[task.id]">缺少文件元数据，请更新本机开发服务。</small>
+          <p v-if="task.files.length">
+            基础任务 · {{ recommendation.base || "未识别" }}
+            <br />
+            最近修改 · {{ recommendation.latest || "时间未知" }}
+          </p>
+          <div v-if="task.files.length" class="row">
+            <small>{{ recommendation.reason }}</small>
+            <el-button v-if="choices[task.path]" link @click="doc = ''">恢复推荐</el-button>
+          </div>
+          <el-select v-if="task.files.length" v-model="doc" filterable placeholder="选择主文档">
+            <el-option
+              v-for="file in recommendation.documents"
+              :key="file.path"
+              :value="file.path"
+              :label="file.path"
+            >
+              <small>{{ file.type }} · {{ file.path }}</small>
+            </el-option>
           </el-select>
           <p v-else>暂无 Markdown 文档，使用需求目录。</p>
           <div class="actions modes">
@@ -118,22 +196,107 @@
 
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useRequirementStore } from "@/stores/requirement";
 import { ElMessage } from "element-plus";
 import { loadWorkbench, type Snapshot } from "@/api/ai/workbench";
+import { diffDocuments } from "@/utils/requirement/documentDiff";
+import { createSnapshots, snapshotKey } from "@/utils/requirement/documentSnapshot";
+import type { RequirementDocument } from "@/api/ai/requirement";
+import { documentsOf, readTaskDocuments } from "@/api/ai/requirement";
+import {
+  branchMatches,
+  chooseRepository,
+  documentRepositories,
+  repositoryKey,
+} from "@/utils/requirement/repository";
+import { recommendDocuments } from "@/utils/requirement/documentClassifier";
 import { buildPrompt, scenarios } from "@/views/ai/assistant/workPrompts";
 import { writeClipboard } from "@/views/ai/assistant/clipboard";
 
 defineOptions({ name: "DevWorkbench" });
+const route = useRoute();
+const router = useRouter();
+const workspace = useRequirementStore();
+function openAssistant() {
+  const t = task.value;
+  if (!t) return;
+  if (!choice.value.path) {
+    ElMessage.warning(choice.value.reason);
+    return;
+  }
+  workspace.handoff = {
+    id: t.id,
+    repository: choice.value.path || undefined,
+    current: choices.value[t.path] || "",
+    recent: (changes.value[t.id] ?? []).filter((c) => c.type !== "删除").map((c) => c.file.path),
+  };
+  router.push({ name: "RequirementAssistant", query: { taskId: t.id } });
+}
+function restoreTask() {
+  const id = route.query.taskId;
+  if (route.name === "DevWorkbench" && typeof id === "string" && /^\d+$/.test(id)) {
+    query.value = "";
+    selected.value = id;
+  }
+}
+watch(() => [route.name, route.query.taskId], restoreTask);
 const modes = ["需求分析", "生成提测文档", "代码审查"];
 const mode = ref(modes[0]);
 const data = ref<Snapshot>();
 const selected = ref("");
-const doc = ref("");
+const choices = ref<Record<string, string>>({});
 const query = ref("");
 const time = ref("");
 const error = ref("");
 const loading = ref(false);
-const git = computed(() => data.value?.git);
+const repositories = computed(() => {
+  const snapshot = data.value;
+  if (!snapshot) return [];
+  return snapshot.repositories ?? [{ path: snapshot.repo, git: snapshot.git }];
+});
+const overrides = ref<Record<string, string>>({});
+const preference = computed(() =>
+  task.value ? "workbench-repo:v1:" + repositoryKey(task.value.path) : ""
+);
+const manualRepo = computed<string>(() => {
+  const key = preference.value;
+  if (!key) return "";
+  let value = overrides.value[key];
+  if (value === undefined) {
+    try {
+      value = localStorage.getItem(key) ?? "";
+    } catch {
+      return "";
+    }
+  }
+  return repositories.value.some((entry) => entry.path === value) ? value : "";
+});
+function setRepository(path: string) {
+  const key = preference.value;
+  if (!key) return;
+  overrides.value[key] = path;
+  try {
+    if (path) localStorage.setItem(key, path);
+    else localStorage.removeItem(key);
+  } catch {
+    ElMessage.warning("当前浏览器无法保存仓库选择，本次会话内生效");
+  }
+}
+const mentioned = ref<string[]>([]);
+const checkingRepo = ref(false);
+const choice = computed(() => {
+  if (checkingRepo.value && !manualRepo.value) return { path: "", reason: "正在核对任务说明" };
+  const items = repositories.value;
+  const id = task.value?.id ?? "";
+  return chooseRepository(
+    items.map((item) => item.path),
+    manualRepo.value,
+    mentioned.value,
+    items.filter((item) => branchMatches(item.git?.branch, id)).map((item) => item.path)
+  );
+});
+const git = computed(() => repositories.value.find((item) => item.path === choice.value.path)?.git);
 const count = computed(() => new Set(Object.values(git.value?.changes ?? {}).flat()).size);
 const tasks = computed(() => data.value?.tasks ?? []);
 const match = computed(() => {
@@ -151,18 +314,66 @@ const task = computed(
   () => filtered.value.find((t) => t.id === selected.value) ?? filtered.value[0]
 );
 const linked = computed(() => !!match.value && task.value?.id === match.value);
+watch(
+  () => {
+    const current = task.value;
+    if (!current) return "";
+    const doc = documentsOf(current).find((item) => item.path === "00-任务说明.md");
+    return JSON.stringify([
+      current.path,
+      doc?.size,
+      doc?.modifiedAt,
+      manualRepo.value,
+      repositories.value.map((item) => item.path),
+    ]);
+  },
+  async (_, __, onCleanup) => {
+    const current = task.value;
+    mentioned.value = [];
+    checkingRepo.value = false;
+    if (!current || manualRepo.value || !current.files.includes("00-任务说明.md")) return;
+    let cancelled = false;
+    onCleanup(() => {
+      cancelled = true;
+    });
+    checkingRepo.value = true;
+    try {
+      const { items } = await readTaskDocuments(current.id, ["00-任务说明.md"]);
+      if (cancelled) return;
+      const text = items[0]?.content;
+      if (text === undefined) throw new Error();
+      mentioned.value = documentRepositories(
+        text,
+        repositories.value.map((item) => item.path)
+      );
+    } catch {
+      if (!cancelled) ElMessage.warning("任务说明读取失败，请核对当前代码仓库");
+    } finally {
+      if (!cancelled) checkingRepo.value = false;
+    }
+  }
+);
 function jump() {
   query.value = "";
   selected.value = match.value;
 }
-watch(task, (t, old) => {
-  if (old?.id === t?.id && t?.files.includes(doc.value)) return;
-  doc.value =
-    ["本期需求.md", "00-任务说明.md", "需求分析.md", "需求文档.md"].find((f) =>
-      t?.files.includes(f)
-    ) ??
-    t?.files[0] ??
-    "";
+const recommendation = computed(() =>
+  recommendDocuments(
+    task.value ? documentsOf(task.value) : [],
+    choices.value[task.value?.path ?? ""]
+  )
+);
+const doc = computed({
+  get: () => recommendation.value.current,
+  set: (path: string) => {
+    if (task.value) choices.value[task.value.path] = path;
+  },
+});
+watch(recommendation, (value) => {
+  if (value.invalid) {
+    doc.value = "";
+    ElMessage.warning("手选文档已失效，已重新推荐");
+  }
 });
 watch(linked, (value) => {
   if (!value) mode.value = modes[0];
@@ -171,7 +382,8 @@ const prompt = computed(() => {
   const t = task.value;
   const g = linked.value ? git.value : null;
   const scene = scenarios.find((s) => s.name === mode.value);
-  if (!t || !scene || (!g && mode.value !== modes[0])) return "";
+  if (!choice.value.path) return "";
+  if (!t || (t.files.length && !doc.value) || !scene || (!g && mode.value !== modes[0])) return "";
   const material = g
     ? [
         "当前分支 " + g.branch + "，基线 " + g.base + "（本地引用，未 fetch）",
@@ -187,7 +399,7 @@ const prompt = computed(() => {
     ...scene.defaults,
     issue: t.id,
     path: doc.value ? t.path + (t.path.includes("\\") ? "\\" : "/") + doc.value : t.path,
-    target: g ? data.value?.repo : undefined,
+    target: choice.value.path || undefined,
     material,
     extra: g
       ? "文件列表仅供定位，请核实每个文件与本需求的关联。"
@@ -202,24 +414,65 @@ async function copy(text: string) {
     ElMessage.error("复制失败，请手动选择文本复制");
   }
 }
+const snapshots = createSnapshots();
+const baselines = ref<Record<string, RequirementDocument[]>>({});
+const temporary = ref(false);
+const saving = ref(false);
+const changes = computed(() => {
+  const result: Record<string, ReturnType<typeof diffDocuments>> = {};
+  for (const item of tasks.value) {
+    const before = baselines.value[snapshotKey(data.value!.root, item.id)];
+    if (before && item.documents) result[item.id] = diffDocuments(before, item.documents);
+  }
+  return result;
+});
+async function markRead() {
+  if (saving.value || loading.value || !task.value?.documents || !data.value) return;
+  const key = snapshotKey(data.value.root, task.value.id);
+  saving.value = true;
+  try {
+    baselines.value[key] = await snapshots.confirm(key, task.value.documents);
+  } catch {
+    ElMessage.error("保存已读记录失败，请重试");
+  } finally {
+    saving.value = false;
+  }
+}
+let generation = 0;
 async function sync(force = false) {
-  if (loading.value) return;
+  if (loading.value || saving.value) return;
+  const token = ++generation;
   loading.value = true;
   try {
     const first = !data.value;
-    data.value = await loadWorkbench(force);
-    if (first && match.value) jump();
+    const next = await loadWorkbench(force);
+    if (token !== generation) return;
+    if (next.taskError) throw new Error(next.taskError);
+    const state = await snapshots.load(next);
+    if (token !== generation) return;
+    baselines.value = state.baselines;
+    temporary.value = state.temporary;
+    data.value = next;
+    if (first) selected.value = next.tasks[0]?.id ?? "";
+    if (first) {
+      const ids = next.tasks.filter((item) =>
+        repositories.value.some((entry) => branchMatches(entry.git?.branch, item.id))
+      );
+      if (ids.length === 1) selected.value = ids[0].id;
+    }
+    if (first) restoreTask();
     time.value = new Date().toLocaleTimeString();
     error.value = "";
   } catch (e) {
+    if (token !== generation) return;
     error.value = e instanceof Error ? e.message : "加载失败，请刷新重试";
-    data.value = undefined;
   } finally {
-    loading.value = false;
+    if (token === generation) loading.value = false;
   }
 }
 let timer: number | undefined;
 function start() {
+  restoreTask();
   if (timer !== undefined) return;
   void sync();
   if (import.meta.env.DEV)
@@ -228,6 +481,8 @@ function start() {
     }, 10000);
 }
 function stop() {
+  generation++;
+  loading.value = false;
   window.clearInterval(timer);
   timer = undefined;
 }
@@ -238,6 +493,15 @@ onUnmounted(stop);
 </script>
 
 <style scoped>
+.updates {
+  max-height: 200px;
+  overflow: auto;
+}
+.repo-picker {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
 .bench {
   padding: 20px;
   overflow-wrap: anywhere;

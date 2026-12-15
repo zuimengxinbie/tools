@@ -2,8 +2,13 @@ import { defineStore } from "pinia";
 import { ref, computed, watch, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import AffairsAPI, { type TodoItem } from "@/api/affairs";
-import { nowStr } from "@/views/affairs/todolist/constants";
 import { running, stopTimer } from "@/utils/taskTime";
+
+const nowStr = () => {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 export const useTasks = defineStore("tasks", () => {
   const inboxOpen = ref(false);

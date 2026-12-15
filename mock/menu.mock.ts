@@ -9,7 +9,7 @@ export default defineMock([
       data: [
         {
           path: "/affairs",
-          redirect: "/affairs/todolist",
+          redirect: "/affairs/inspirations",
           component: "Layout",
           name: "/affairs",
           meta: {
@@ -20,45 +20,6 @@ export default defineMock([
             params: null,
           },
           children: [
-            {
-              path: "/calendar/unified",
-              component: "calendar/index",
-              name: "UnifiedCalendar",
-              meta: {
-                title: "\u7edf\u4e00\u65e5\u5386",
-                icon: "el-icon-Calendar",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
-            {
-              path: "requirements",
-              component: "affairs/requirements/index",
-              name: "Requirements",
-              meta: {
-                title: "\u4e2a\u4eba\u9700\u6c42",
-                icon: "el-icon-List",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
-            {
-              path: "todolist",
-              component: "affairs/todolist/index",
-              name: "Todolist",
-              meta: {
-                title: "待办清单",
-                icon: "el-icon-Memo",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
             {
               path: "inspirations",
               component: "ai/inspirations/index",
@@ -155,6 +116,19 @@ export default defineMock([
               },
             },
             {
+              path: "skills",
+              component: "ai/skills/index",
+              name: "SkillLibrary",
+              meta: {
+                title: "Skill 库",
+                icon: "el-icon-Collection",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
+            {
               path: "assistant",
               component: "ai/assistant/index",
               name: "AiAssistant",
@@ -174,19 +148,6 @@ export default defineMock([
               meta: {
                 title: "需求助手",
                 icon: "el-icon-DocumentCopy",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
-            {
-              path: "interface-assistant",
-              component: "ai/interface-assistant/index",
-              name: "InterfaceAssistant",
-              meta: {
-                title: "接口接入助手",
-                icon: "el-icon-Connection",
                 hidden: false,
                 keepAlive: true,
                 alwaysShow: false,

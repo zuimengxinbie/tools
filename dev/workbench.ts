@@ -1,3 +1,5 @@
+import { scanSkills } from "./skills";
+import { readDocuments } from "./requirement/documents";
 import { execFile } from "node:child_process";
 import { readdir, lstat } from "node:fs/promises";
 import { join } from "node:path";
@@ -6,6 +8,7 @@ import { promisify } from "node:util";
 import { watch, type FSWatcher } from "chokidar";
 import type { Plugin } from "vite";
 import type { Repository, Snapshot, Task } from "../src/api/ai/workbench";
+import { configuredRepositories } from "../src/utils/requirement/repository";
 
 const run = promisify(execFile);
 const base = "origin/master";
@@ -17,7 +20,7 @@ export async function scanTasks(root: string) {
   for (const entry of entries) {
     if (!entry.isDirectory() || !/^\d+$/.test(entry.name)) continue;
     const path = join(root, entry.name);
-    const task: Task = { id: entry.name, path, files: [], updated: 0 };
+    const task: Task = { id: entry.name, path, files: [], documents: [], updated: 0 };
     async function collect(dir: string, depth: number) {
       for (const file of await readdir(join(path, dir), { withFileTypes: true })) {
         if (!visible(file.name)) continue;
@@ -27,6 +30,12 @@ export async function scanTasks(root: string) {
         const stat = await lstat(join(path, relative));
         if (!stat.isFile()) continue;
         task.files.push(relative);
+        task.documents!.push({
+          path: relative.replaceAll("\\", "/"),
+          name: file.name,
+          size: stat.size,
+          modifiedAt: stat.mtimeMs,
+        });
         task.updated = Math.max(task.updated, stat.mtimeMs);
       }
     }
@@ -130,10 +139,19 @@ export function workbenchPlugin(
           });
       }
       server.middlewares.use("/__workbench", async (req, res) => {
+        const route = req.url?.split("?")[0] || "/";
+        const match = /^\/tasks\/(\d+)(\/documents\/read)?$/.exec(route);
+        const send = (status: number, body: unknown) => {
+          res.writeHead(status, {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+          });
+          res.end(JSON.stringify(body));
+        };
         const host = req.headers.host ?? "";
         const origin = req.headers.origin;
         if (
-          req.method !== "GET" ||
+          req.method !== (match?.[2] ? "POST" : "GET") ||
           req.headers["x-workbench"] !== "local" ||
           !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") ||
           !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host) ||
@@ -143,7 +161,14 @@ export function workbenchPlugin(
           res.writeHead(403).end();
           return;
         }
-        const git = readRepository(repo).catch(() => null);
+        if (route === "/skills") {
+          try {
+            return send(200, await scanSkills());
+          } catch {
+            return send(503, { error: "无法读取 Skill 目录，请检查本机目录和读取权限。" });
+          }
+        }
+        if (!match && route !== "/") return send(404, { error: "请求路径无效" });
         let taskError = "";
         let tasks: Task[] = [];
         try {
@@ -156,9 +181,39 @@ export function workbenchPlugin(
           taskError = "需求目录读取失败，请检查路径和权限后刷新。";
           invalidate();
         }
-        const data: Snapshot = { root, repo, tasks, git: await git, taskError, watching };
-        res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-        res.end(JSON.stringify(data));
+        if (match) {
+          if (taskError) return send(503, { error: taskError });
+          const task = tasks.find((t) => t.id === match[1]);
+          if (!task) return send(404, { error: "需求不存在" });
+          if (!match[2]) return send(200, task);
+          try {
+            const chunks: Buffer[] = [];
+            let bytes = 0;
+            for await (const chunk of req) {
+              bytes += chunk.length;
+              if (bytes > 65536) return send(413, { error: "请求过大" });
+              chunks.push(chunk);
+            }
+            const paths = JSON.parse(Buffer.concat(chunks).toString()).paths;
+            if (!Array.isArray(paths) || !paths.length || paths.some((p) => typeof p !== "string"))
+              return send(400, { error: "请选择文档路径" });
+            const unique = [...new Set<string>(paths)];
+            if (unique.length > 20) return send(413, { error: "一次最多读取 20 份文档" });
+            return send(200, { items: await readDocuments(root, task, unique) });
+          } catch {
+            return send(400, { error: "无法读取请求，请检查格式或刷新目录" });
+          }
+        }
+        const paths = configuredRepositories(repo, process.env.WORKBENCH_REPOS ?? "");
+        const repositories = await Promise.all(
+          paths.map(async (path) => ({
+            path,
+            git: await readRepository(path).catch(() => null),
+          }))
+        );
+        const git = repositories[0]?.git ?? null;
+        const data: Snapshot = { root, repo, tasks, git, repositories, taskError, watching };
+        send(200, data);
       });
     },
     async closeBundle() {

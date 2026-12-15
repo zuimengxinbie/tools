@@ -6,6 +6,14 @@ dist/
 dist-ssr/
 stats.html
 tests/
+!/tests/
+/tests/*
+!/tests/requirement-documents.test.mjs
+!/tests/requirement-classifier.test.mjs
+!/tests/requirement-diff.test.mjs
+!/tests/requirement-prompt.test.mjs
+!/tests/requirement-repository.test.mjs
+!/tests/requirement-preview.test.mjs
 
 # Local env files
 *.local

@@ -2,11 +2,11 @@ import { duration } from "@/utils/taskTime";
 import { useTasks } from "@/stores/tasks";
 import { computed, onActivated, onMounted, ref } from "vue";
 import { useNow } from "@vueuse/core";
-import AffairsAPI, { type Requirement, type TodoItem } from "@/api/affairs";
+import type { TodoItem } from "@/api/affairs";
 import TravelAPI, { type HolidayPlan, type WeekendTrip } from "@/api/travel";
 import { useBusinessStore } from "@/stores/business";
 import type { Reservation } from "@/views/business/types";
-import type { CalendarEventStatus, CalendarSourceGroup, UnifiedCalendarEvent } from "../types";
+import type { CalendarEventStatus, UnifiedCalendarEvent } from "./agendaTypes";
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -76,10 +76,6 @@ function todoStatus(todo: TodoItem): CalendarEventStatus {
   return "active";
 }
 
-function requirementStatus(requirement: Requirement): CalendarEventStatus {
-  return requirement.status === "done" || requirement.status === "closed" ? "completed" : "active";
-}
-
 function reservationStatus(reservation: Reservation): CalendarEventStatus {
   if (reservation.status === "completed") return "completed";
   if (reservation.status === "cancelled") return "cancelled";
@@ -120,7 +116,6 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
         subtitle: "已记录 " + duration(ms),
         date,
         status: "completed",
-        route: { path: "/affairs/todolist", query: { calendarId: String(todo.id) } },
       });
     }
     if (todo.dueDate) {
@@ -133,7 +128,6 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
         subtitle: `待办截止 · ${todo.progress || 0}%`,
         date: todo.dueDate,
         status,
-        route: { path: "/affairs/todolist", query: { calendarId: String(todo.id) } },
       });
     }
     if (todo.remindAt) {
@@ -149,31 +143,11 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
           date: reminder.date,
           time: reminder.time,
           status,
-          route: { path: "/affairs/todolist", query: { calendarId: String(todo.id) } },
         });
       }
     }
     return events;
   });
-}
-
-function requirementEvents(requirements: Requirement[]): UnifiedCalendarEvent[] {
-  return requirements
-    .filter((requirement) => requirement.dueDate)
-    .map((requirement) => ({
-      id: `requirement-${requirement.id}`,
-      entityId: String(requirement.id),
-      source: "requirement" as const,
-      group: "affairs" as const,
-      title: requirement.title,
-      subtitle: `个人需求 · ${requirement.assignee || "未指派"}`,
-      date: requirement.dueDate,
-      status: requirementStatus(requirement),
-      route: {
-        path: "/affairs/requirements",
-        query: { calendarId: String(requirement.id) },
-      },
-    }));
 }
 
 function weekendEvents(trips: WeekendTrip[]): UnifiedCalendarEvent[] {
@@ -235,27 +209,22 @@ function reservationEvents(reservations: Reservation[]): UnifiedCalendarEvent[] 
   });
 }
 
-export function useUnifiedCalendar() {
+export function useDashboardAgenda() {
   const businessStore = useBusinessStore();
   const now = useNow({ interval: 60_000 });
   const tasks = useTasks();
-  const requirements = ref<Requirement[]>([]);
   const weekendTrips = ref<WeekendTrip[]>([]);
   const holidayPlans = ref<HolidayPlan[]>([]);
   const loading = ref(false);
-  const failures = ref<
-    Partial<Record<"tasks" | "requirements" | "weekend" | "holiday" | "business", string>>
-  >({});
+  const failures = ref<Partial<Record<"tasks" | "weekend" | "holiday" | "business", string>>>({});
   const errors = computed(() => Object.values(failures.value));
   const lastUpdatedAt = ref<Date>();
-  const enabledGroups = ref<CalendarSourceGroup[]>(["affairs", "travel", "business"]);
 
   const todayKey = computed(() => toDateKey(now.value));
-  const allEvents = computed(() =>
+  const events = computed(() =>
     sortCalendarEvents(
       [
         ...todoEvents(tasks.todoList),
-        ...requirementEvents(requirements.value),
         ...weekendEvents(weekendTrips.value),
         ...holidayEvents(holidayPlans.value),
         ...reservationEvents(businessStore.reservations),
@@ -263,25 +232,6 @@ export function useUnifiedCalendar() {
       todayKey.value
     )
   );
-  const events = computed(() =>
-    allEvents.value.filter((event) => enabledGroups.value.includes(event.group))
-  );
-
-  const conflictIds = computed(() => {
-    const timed = new Map<string, UnifiedCalendarEvent[]>();
-    events.value
-      .filter((event) => event.status === "active" && event.time)
-      .forEach((event) => {
-        const key = `${event.date}-${event.time}`;
-        timed.set(key, [...(timed.get(key) ?? []), event]);
-      });
-    return new Set(
-      [...timed.values()]
-        .filter((group) => group.length > 1)
-        .flatMap((group) => group.map((event) => event.id))
-    );
-  });
-
   const todayEvents = computed(() =>
     events.value.filter((event) => isEventOnDate(event, todayKey.value))
   );
@@ -296,43 +246,23 @@ export function useUnifiedCalendar() {
     );
   });
 
-  function eventsForDate(date: string): UnifiedCalendarEvent[] {
-    return sortCalendarEvents(
-      events.value.filter((event) => isEventOnDate(event, date)),
-      todayKey.value
-    );
-  }
-
-  function activeEventCount(date: string): number {
-    return eventsForDate(date).filter((event) => event.status === "active").length;
-  }
-
-  function toggleGroup(group: CalendarSourceGroup): void {
-    enabledGroups.value = enabledGroups.value.includes(group)
-      ? enabledGroups.value.filter((item) => item !== group)
-      : [...enabledGroups.value, group];
-  }
-
   async function load(forceBusiness = false): Promise<void> {
     if (loading.value) return;
     loading.value = true;
     failures.value = {};
     const results = await Promise.allSettled([
       forceBusiness ? tasks.refresh() : tasks.ensure(),
-      AffairsAPI.getRequirements(),
       TravelAPI.getWeekendList(),
       TravelAPI.getHolidayList(),
       businessStore.initialize(forceBusiness),
     ]);
 
     if (results[0].status === "rejected") failures.value.tasks = "待办数据加载失败";
-    if (results[1].status === "fulfilled") requirements.value = results[1].value || [];
-    else failures.value.requirements = "个人需求加载失败";
-    if (results[2].status === "fulfilled") weekendTrips.value = results[2].value || [];
+    if (results[1].status === "fulfilled") weekendTrips.value = results[1].value || [];
     else failures.value.weekend = "周末行程加载失败";
-    if (results[3].status === "fulfilled") holidayPlans.value = results[3].value || [];
+    if (results[2].status === "fulfilled") holidayPlans.value = results[2].value || [];
     else failures.value.holiday = "假日行程加载失败";
-    if (results[4].status === "rejected") failures.value.business = "咖啡预定加载失败";
+    if (results[3].status === "rejected") failures.value.business = "咖啡预定加载失败";
 
     lastUpdatedAt.value = new Date();
     loading.value = false;
@@ -348,19 +278,12 @@ export function useUnifiedCalendar() {
     weekendTrips,
     holidayPlans,
     failures,
-    todayKey,
-    events,
-    enabledGroups,
-    conflictIds,
     todayEvents,
     overdueEvents,
     upcomingEvents,
     loading,
     errors,
     lastUpdatedAt,
-    eventsForDate,
-    activeEventCount,
-    toggleGroup,
     load,
   };
 }
