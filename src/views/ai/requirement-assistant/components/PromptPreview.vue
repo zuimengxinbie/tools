@@ -10,8 +10,10 @@
       <small>{{ count }} 份来源 · {{ text.length.toLocaleString() }} 字符</small>
     </template>
     <el-alert v-if="error" type="error" :title="error" :closable="false" />
-    <Preview
+    <el-input
       v-model="text"
+      type="textarea"
+      :autosize="{ minRows: 12, maxRows: 28 }"
       :readonly="busy || stale"
       resize="vertical"
       placeholder="生成后可在此微调。资料或配置变化时需要重新生成。"
@@ -27,7 +29,6 @@
   </el-card>
 </template>
 <script setup lang="ts">
-import Preview from "@/components/PromptPreview/index.vue";
 const text = defineModel<string>({ required: true });
 defineProps<{ count: number; stale: boolean; busy: boolean; error: string }>();
 defineEmits<{ download: []; copy: [] }>();

@@ -953,7 +953,6 @@ import {
   COST_CATEGORIES,
   createCostColorMap,
   PREP_CATEGORIES,
-  REQUIRED_PREP_NAMES,
   isRequiredPrep,
   buildDefaultPreparation,
   PREP_TEMPLATES,
@@ -967,10 +966,8 @@ defineOptions({ name: "HolidayTrip" });
 
 const {
   customFestivals,
-  allFestivals,
   addCustom: addCustomFestival,
   removeCustom: removeCustomFestival,
-  isBuiltInFestival,
 } = useFestivalOptions();
 
 /** 计划列表：从 `/api/v1/travel/holiday` 拉取，对应 mock/data/holiday-plans.json */
@@ -1141,14 +1138,6 @@ const getActualCost = (p: HolidayPlan): number => {
     return p.costItems.reduce((s, c) => s + (Number(c.amount) || 0), 0);
   }
   return p.actualCost || 0;
-};
-
-/** 准备完成度 0~100 */
-const getPrepPercent = (p: HolidayPlan): number => {
-  const list = p.preparation ?? [];
-  if (!list.length) return 0;
-  const done = list.filter((i) => i.done).length;
-  return Math.round((done / list.length) * 100);
 };
 
 /** 超支进度：0~100，用 actualCost/budget */
