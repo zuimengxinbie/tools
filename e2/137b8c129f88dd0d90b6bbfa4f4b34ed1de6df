@@ -1,0 +1,24 @@
+src/views/ai/requirement-assistant/index.vue
+  s_fe0bcc17842ef7::t_350d6a710d31f5 288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "e2137b8c129f88dd0d90b6bbfa4f4b34ed1de6df",
+  "prompts": {},
+  "humans": {
+    "h_29e61e46c3a48d": {
+      "author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  },
+  "sessions": {
+    "s_fe0bcc17842ef7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c45c-5254-7922-a742-7f2d9243cb97",
+        "model": "unknown"
+      },
+      "human_author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  }
+}
