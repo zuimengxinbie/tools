@@ -13,7 +13,7 @@ export interface Inspiration extends Draft {
   updatedAt: string;
 }
 export type Change =
-  | { action: "create"; draft: Draft }
+  | { action: "create"; draft: Draft; inboxItem?: import("@/api/affairs").TodoItem }
   | ({
       id: string;
       updatedAt: string;

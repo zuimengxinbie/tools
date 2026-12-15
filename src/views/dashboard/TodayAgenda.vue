@@ -2,6 +2,9 @@
   <section v-loading="loading" aria-label="今日安排">
     <header>
       <strong>今日安排</strong>
+      <el-button link type="primary" @click="router.push('/affairs/todolist')">
+        待办清单 · {{ pending }} →
+      </el-button>
       <WeeklyReport />
     </header>
     <el-alert v-if="errors.length" type="warning" :closable="false">
@@ -46,6 +49,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import { belongs, dateKey } from "@/utils/todos";
 import type { useDashboardAgenda } from "@/views/dashboard/composables/useDashboardAgenda";
 import { useTasks } from "@/stores/tasks";
 import { duration, weekly } from "@/utils/taskTime";
@@ -56,6 +60,9 @@ const props = defineProps<{
   calendar: ReturnType<typeof useDashboardAgenda>;
 }>();
 const { now, todayEvents, upcomingEvents, overdueEvents, errors, loading, load } = props.calendar;
+const pending = computed(
+  () => tasks.todoList.filter((t) => belongs(t, "today", dateKey(now.value), "")).length
+);
 const summary = computed(() => weekly(tasks.todoList, now.value));
 const active = computed(() => tasks.todoList.filter((t) => t.status === "doing"));
 const groups = computed(() => [

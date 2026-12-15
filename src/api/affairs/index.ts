@@ -2,6 +2,7 @@ import request from "@/utils/request";
 
 export type TodoCategory =
   | "work"
+  | "side"
   | "study"
   | "life"
   | "health"
@@ -43,6 +44,8 @@ export interface TimeSession {
 
 export interface TodoItem {
   inbox?: boolean;
+  planDate?: string;
+  deletedAt?: string;
   sessions?: TimeSession[];
   id: number;
   title: string;

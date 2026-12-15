@@ -118,6 +118,20 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
         status: "completed",
       });
     }
+    const route = { path: "/affairs/todolist", query: { task: String(todo.id) } };
+    if (todo.planDate && todo.planDate !== todo.dueDate) {
+      events.push({
+        id: "todo-plan-" + todo.id,
+        entityId: String(todo.id),
+        source: "todo",
+        group: "affairs",
+        title: todo.title,
+        subtitle: "计划处理",
+        date: todo.planDate,
+        status,
+        route,
+      });
+    }
     if (todo.dueDate) {
       events.push({
         id: `todo-due-${todo.id}`,
@@ -127,6 +141,7 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
         title: todo.title,
         subtitle: `待办截止 · ${todo.progress || 0}%`,
         date: todo.dueDate,
+        route,
         status,
       });
     }
@@ -140,6 +155,7 @@ function todoEvents(todos: TodoItem[]): UnifiedCalendarEvent[] {
           group: "affairs",
           title: todo.title,
           subtitle: "待办提醒",
+          route,
           date: reminder.date,
           time: reminder.time,
           status,

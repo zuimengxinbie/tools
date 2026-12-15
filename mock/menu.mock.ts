@@ -9,7 +9,7 @@ export default defineMock([
       data: [
         {
           path: "/affairs",
-          redirect: "/affairs/inspirations",
+          redirect: "/affairs/todolist",
           component: "Layout",
           name: "/affairs",
           meta: {
@@ -20,6 +20,19 @@ export default defineMock([
             params: null,
           },
           children: [
+            {
+              path: "todolist",
+              component: "affairs/todolist/index",
+              name: "PersonalTodos",
+              meta: {
+                title: "待办清单",
+                icon: "el-icon-Finished",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
             {
               path: "inspirations",
               component: "ai/inspirations/index",

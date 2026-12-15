@@ -1,22 +1,38 @@
 [
   {
-    "id": 21,
-    "title": "123",
-    "category": "work",
-    "priority": "medium",
-    "status": "todo",
-    "dueDate": "",
+    "id": 19,
+    "title": "降低生活开销",
+    "category": "life",
+    "priority": "low",
+    "status": "done",
+    "dueDate": "2026-12-31",
     "remindAt": "",
-    "tags": [],
-    "progress": 0,
+    "tags": ["停车费", "房租"],
+    "progress": 100,
     "repeat": "none",
     "starred": false,
-    "description": "",
-    "checklist": [],
-    "createdAt": "2026-12-15 13:40",
-    "updatedAt": "2026-12-15 13:41",
-    "finishedAt": "",
-    "inbox": false
+    "description": "<ul><li>降低房租</li><li>降低停车费</li></ul><p><br></p>",
+    "checklist": [
+      {
+        "id": 1,
+        "title": "寻找停车方便位置",
+        "done": false,
+        "finishedAt": "2026-12-31",
+        "expenses": []
+      },
+      {
+        "id": 2,
+        "title": "换房",
+        "done": false,
+        "finishedAt": "2026-12-31",
+        "expenses": []
+      }
+    ],
+    "createdAt": "2026-06-01 15:35",
+    "updatedAt": "2026-12-15 14:03",
+    "finishedAt": "2026-12-14 10:39",
+    "budget": 0,
+    "deletedAt": "2026-12-15 14:03"
   },
   {
     "id": 20,
@@ -216,84 +232,10 @@
       }
     ],
     "createdAt": "2026-07-15 14:12",
-    "updatedAt": "2026-08-04 10:38",
+    "updatedAt": "2026-12-15 14:03",
     "finishedAt": "2026-08-04 10:38",
-    "budget": 5000
-  },
-  {
-    "id": 19,
-    "title": "降低生活开销",
-    "category": "life",
-    "priority": "low",
-    "status": "done",
-    "dueDate": "2026-12-31",
-    "remindAt": "",
-    "tags": ["停车费", "房租"],
-    "progress": 100,
-    "repeat": "none",
-    "starred": false,
-    "description": "<ul><li>降低房租</li><li>降低停车费</li></ul><p><br></p>",
-    "checklist": [
-      {
-        "id": 1,
-        "title": "寻找停车方便位置",
-        "done": false,
-        "finishedAt": "2026-12-31",
-        "expenses": []
-      },
-      {
-        "id": 2,
-        "title": "换房",
-        "done": false,
-        "finishedAt": "2026-12-31",
-        "expenses": []
-      }
-    ],
-    "createdAt": "2026-06-01 15:35",
-    "updatedAt": "2026-12-14 10:39",
-    "finishedAt": "2026-12-14 10:39",
-    "budget": 0
-  },
-  {
-    "id": 18,
-    "title": "电信套餐更换",
-    "category": "finance",
-    "priority": "urgent",
-    "status": "done",
-    "dueDate": "2026-07-01",
-    "remindAt": "",
-    "tags": [],
-    "progress": 100,
-    "repeat": "none",
-    "starred": true,
-    "description": "",
-    "checklist": [
-      {
-        "id": 1,
-        "title": "更换电信套餐",
-        "done": true,
-        "finishedAt": "2026-06-30",
-        "expenses": []
-      },
-      {
-        "id": 2,
-        "title": "查阅是否更换套餐",
-        "done": false,
-        "finishedAt": "2026-07-01",
-        "expenses": []
-      },
-      {
-        "id": 3,
-        "title": "追加副卡，共享主卡流量",
-        "done": false,
-        "finishedAt": "2026-07-01",
-        "expenses": []
-      }
-    ],
-    "createdAt": "2026-06-01 10:55",
-    "updatedAt": "2026-07-15 14:15",
-    "finishedAt": "2026-07-15 14:15",
-    "budget": 0
+    "budget": 5000,
+    "deletedAt": "2026-12-15 14:03"
   },
   {
     "id": 17,
@@ -353,8 +295,92 @@
       }
     ],
     "createdAt": "2026-06-01 10:34",
-    "updatedAt": "2026-07-15 14:15",
+    "updatedAt": "2026-12-15 14:03",
     "finishedAt": "2026-07-15 14:15",
-    "budget": 0
+    "budget": 0,
+    "deletedAt": "2026-12-15 14:03"
+  },
+  {
+    "id": 18,
+    "title": "电信套餐更换",
+    "category": "finance",
+    "priority": "urgent",
+    "status": "done",
+    "dueDate": "2026-07-01",
+    "remindAt": "",
+    "tags": [],
+    "progress": 100,
+    "repeat": "none",
+    "starred": true,
+    "description": "",
+    "checklist": [
+      {
+        "id": 1,
+        "title": "更换电信套餐",
+        "done": true,
+        "finishedAt": "2026-06-30",
+        "expenses": []
+      },
+      {
+        "id": 2,
+        "title": "查阅是否更换套餐",
+        "done": false,
+        "finishedAt": "2026-07-01",
+        "expenses": []
+      },
+      {
+        "id": 3,
+        "title": "追加副卡，共享主卡流量",
+        "done": false,
+        "finishedAt": "2026-07-01",
+        "expenses": []
+      }
+    ],
+    "createdAt": "2026-06-01 10:55",
+    "updatedAt": "2026-12-15 14:03",
+    "finishedAt": "2026-07-15 14:15",
+    "budget": 0,
+    "deletedAt": "2026-12-15 14:03"
+  },
+  {
+    "id": 22,
+    "title": "1231",
+    "category": "work",
+    "priority": "medium",
+    "status": "todo",
+    "planDate": "2026-12-15",
+    "dueDate": "",
+    "remindAt": "",
+    "tags": [],
+    "progress": 0,
+    "repeat": "none",
+    "starred": false,
+    "description": "",
+    "checklist": [],
+    "createdAt": "2026-12-15 14:03",
+    "updatedAt": "2026-12-15 14:03",
+    "finishedAt": "",
+    "inbox": false,
+    "deletedAt": "2026-12-15 14:03"
+  },
+  {
+    "id": 21,
+    "title": "123",
+    "category": "work",
+    "priority": "medium",
+    "status": "todo",
+    "dueDate": "",
+    "remindAt": "",
+    "tags": [],
+    "progress": 0,
+    "repeat": "none",
+    "starred": false,
+    "description": "",
+    "checklist": [],
+    "createdAt": "2026-12-15 13:40",
+    "updatedAt": "2026-12-15 13:59",
+    "finishedAt": "",
+    "inbox": false,
+    "deletedAt": "2026-12-15 13:59"
   }
 ]

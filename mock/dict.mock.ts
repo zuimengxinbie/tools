@@ -42,39 +42,6 @@ export default defineMock([
             tagType: "D",
           },
         ];
-      } else if (dictCode == "notice_type") {
-        list = [
-          {
-            value: "1",
-            label: "系统升级",
-            tagType: "S",
-          },
-          {
-            value: "2",
-            label: "系统维护",
-            tagType: "P",
-          },
-          {
-            value: "3",
-            label: "安全警告",
-            tagType: "D",
-          },
-          {
-            value: "4",
-            label: "假期通知",
-            tagType: "S",
-          },
-          {
-            value: "5",
-            label: "公司新闻",
-            tagType: "P",
-          },
-          {
-            value: "99",
-            label: "其他",
-            tagType: "I",
-          },
-        ];
       }
 
       return {

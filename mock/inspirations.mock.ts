@@ -108,7 +108,36 @@ function handle(write: boolean, change?: Change) {
       const tmp = file + "." + randomUUID() + ".tmp";
       try {
         fs.writeFileSync(tmp, JSON.stringify(rows, null, 2) + "\n");
-        fs.renameSync(tmp, file);
+        const source = change.action === "create" && change.inboxItem;
+        if (!source) {
+          fs.renameSync(tmp, file);
+        } else {
+          // 仅移动仍与用户看到的内容一致的收集项。两份文件先暂存，再同步替换。
+          const todos = path.join(path.dirname(file), "todolist.json");
+          const list = JSON.parse(fs.readFileSync(todos, "utf8"));
+          const index = list.findIndex(
+            (t: typeof source) =>
+              t.inbox && !t.deletedAt && JSON.stringify(t) === JSON.stringify(source)
+          );
+          if (index < 0 || rows[0].content !== source.title.trim()) throw Error("收集项已变化");
+          list.splice(index, 1);
+          const backup = todos + "." + randomUUID() + ".bak";
+          const staged = backup + ".tmp";
+          try {
+            fs.writeFileSync(staged, JSON.stringify(list, null, 2));
+            fs.copyFileSync(todos, backup);
+            try {
+              fs.renameSync(staged, todos);
+              fs.renameSync(tmp, file);
+            } catch (error) {
+              fs.renameSync(backup, todos);
+              throw error;
+            }
+            fs.rmSync(backup, { force: true });
+          } finally {
+            fs.rmSync(staged, { force: true });
+          }
+        }
       } finally {
         fs.rmSync(tmp, { force: true });
       }

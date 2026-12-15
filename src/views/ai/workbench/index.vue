@@ -197,6 +197,7 @@
 <script setup lang="ts">
 import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useWorkReminders } from "@/stores/workReminders";
 import { useRequirementStore } from "@/stores/requirement";
 import { ElMessage } from "element-plus";
 import { loadWorkbench, type Snapshot } from "@/api/ai/workbench";
@@ -414,6 +415,7 @@ async function copy(text: string) {
     ElMessage.error("复制失败，请手动选择文本复制");
   }
 }
+const reminders = useWorkReminders();
 const snapshots = createSnapshots();
 const baselines = ref<Record<string, RequirementDocument[]>>({});
 const temporary = ref(false);
@@ -432,6 +434,7 @@ async function markRead() {
   saving.value = true;
   try {
     baselines.value[key] = await snapshots.confirm(key, task.value.documents);
+    reminders.publish(data.value, baselines.value, temporary.value);
   } catch {
     ElMessage.error("保存已读记录失败，请重试");
   } finally {
@@ -453,6 +456,7 @@ async function sync(force = false) {
     baselines.value = state.baselines;
     temporary.value = state.temporary;
     data.value = next;
+    reminders.publish(next, state.baselines, state.temporary);
     if (first) selected.value = next.tasks[0]?.id ?? "";
     if (first) {
       const ids = next.tasks.filter((item) =>

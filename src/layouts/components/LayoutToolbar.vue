@@ -23,16 +23,15 @@
         <LangSelect />
       </div>
 
-      <!-- 通知 -->
-      <div class="navbar-actions__item">
-        <NoticeDropdown />
-      </div>
-
       <!-- 租户选择（如果启用多租户）-->
       <div v-if="showTenantSwitcher" class="navbar-actions__item">
         <TenantSwitcher @change="handleTenantChange" />
       </div>
     </template>
+
+    <div class="navbar-actions__item">
+      <NoticeDropdown />
+    </div>
 
     <!-- 用户菜单 -->
     <div class="navbar-actions__item">

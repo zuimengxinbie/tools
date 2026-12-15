@@ -22,12 +22,24 @@ const writeJson = (file: string, data: unknown) => {
   fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf-8");
 };
 
+function validDate(value: unknown) {
+  if (value === undefined || value === "") return true;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(value);
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
 function validSessions(list: TodoItem[]) {
   let active = 0;
   return list.every((item) => {
     if (
       !item ||
       typeof item.title !== "string" ||
+      !item.title.trim() ||
+      !["todo", "doing", "done", "cancelled"].includes(item.status) ||
+      !validDate(item.planDate) ||
+      !validDate(item.dueDate) ||
+      (item.deletedAt !== undefined && typeof item.deletedAt !== "string") ||
       (item.inbox && (!item.title.trim() || item.title.length > 500))
     )
       return false;
@@ -45,6 +57,7 @@ function validSessions(list: TodoItem[]) {
           return false;
         if (s.end === undefined)
           return (
+            !item.deletedAt &&
             !item.inbox &&
             item.status === "doing" &&
             index === sessions.length - 1 &&
@@ -79,7 +92,7 @@ export default defineMock([
       ) {
         return { code: "B0001", msg: "待办数据已变化，请重新加载后再试" };
       }
-      if (!validSessions(list)) return { code: "B0001", msg: "收集内容或计时记录无效" };
+      if (!validSessions(list)) return { code: "B0001", msg: "任务内容、日期、状态或计时记录无效" };
       const tmp = TODOLIST_FILE + ".tmp";
       try {
         fs.writeFileSync(tmp, JSON.stringify(list, null, 2), "utf8");
