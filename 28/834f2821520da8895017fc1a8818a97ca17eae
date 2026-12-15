@@ -1,0 +1,36 @@
+src/views/ai/requirement-assistant/index.vue
+  s_fe0bcc17842ef7::t_618a16a33b021e 10,12-19,25-47,55-56,73,78,83-97,105,112-115,119,148-149,151-153,156-158,161,167,169-171,177-185,188-196,199-207,210-218,221-229,232-240,251-259,265-267,269-271,283-288,300-304,311-316,318-333,335-373,375-378,380-388,390,394-397,400-507,509-514,516-523,525,529,545-546,549-554,565,581-582,586,598-602,609,620-624,627-630,675,708
+src/views/ai/requirement-assistant/utils.ts
+  s_fe0bcc17842ef7::t_470cb5afef9773 1,11,170-175,230-240,245,259-261,324,328,343-347,358-364,372-377,387,417
+src/views/dashboard/composables/useDashboardOverview.ts
+  s_877bbdee00fdb8::t_f4a983cd9109b3 2,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "28834f2821520da8895017fc1a8818a97ca17eae",
+  "prompts": {},
+  "humans": {
+    "h_29e61e46c3a48d": {
+      "author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  },
+  "sessions": {
+    "s_877bbdee00fdb8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019f64e7-3206-7fe1-b85c-35eaafc1ed3f",
+        "model": "unknown"
+      },
+      "human_author": "qi5.chen <qi5.chen@ly.com>"
+    },
+    "s_fe0bcc17842ef7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1c45c-5254-7922-a742-7f2d9243cb97",
+        "model": "unknown"
+      },
+      "human_author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  }
+}
