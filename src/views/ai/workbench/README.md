@@ -23,6 +23,6 @@
 - `dev/workbench.ts` 的 scanTasks 和 workbenchPlugin 展示目录扫描、Chokidar 缓存失效及服务关闭时清理监听。缓存只在内存中，手动刷新强制重扫。
 - 同文件的 createClient 和 readRepository 展示 Git 调用。默认可直接用 Git CLI。网络可用时在项目根目录运行 `pnpm add -D simple-git` 并重启开发服务，即可使用 Simple Git 的 raw 方法，查看仓库路径旁的驱动标记确认。两种方式都依赖本机 Git。
 - `src/api/ai/workbench.ts` 定义接口。页面可见且处于活动状态时每 10 秒请求一次，页面离开后停止轮询。
-- `src/views/ai/workbench/index.vue` 负责分支匹配、选择主文档及预览，复用 `assistant/workPrompts.ts` 的话术。
+- `src/views/ai/workbench/index.vue` 负责分支匹配、选择主文档及预览，复用 `src/utils/workPrompts.ts` 的话术。
 
 如需更换路径，可以在本机环境中设置 WORKBENCH_TASK_ROOT 和 WORKBENCH_REPO，使用绝对路径并重启开发服务。接口不接受浏览器提交的目录或 Git 命令。

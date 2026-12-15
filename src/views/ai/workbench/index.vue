@@ -211,8 +211,8 @@ import {
   repositoryKey,
 } from "@/utils/requirement/repository";
 import { recommendDocuments } from "@/utils/requirement/documentClassifier";
-import { buildPrompt, scenarios } from "@/views/ai/assistant/workPrompts";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { buildPrompt, scenarios } from "@/utils/workPrompts";
+import { writeClipboard } from "@/utils/clipboard";
 
 defineOptions({ name: "DevWorkbench" });
 const route = useRoute();

@@ -93,7 +93,7 @@ export default defineMock([
           path: "/ai",
           component: "Layout",
           name: "/ai",
-          redirect: "/ai/assistant",
+          redirect: "/ai/workbench",
           meta: {
             title: "工作提效",
             icon: "el-icon-MagicStick",
@@ -116,32 +116,6 @@ export default defineMock([
               },
             },
             {
-              path: "skills",
-              component: "ai/skills/index",
-              name: "SkillLibrary",
-              meta: {
-                title: "Skill 库",
-                icon: "el-icon-Collection",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
-            {
-              path: "assistant",
-              component: "ai/assistant/index",
-              name: "AiAssistant",
-              meta: {
-                title: "话术库",
-                icon: "el-icon-ChatDotRound",
-                hidden: false,
-                keepAlive: true,
-                alwaysShow: false,
-                params: null,
-              },
-            },
-            {
               path: "requirement-assistant",
               component: "ai/requirement-assistant/index",
               name: "RequirementAssistant",
@@ -155,11 +129,24 @@ export default defineMock([
               },
             },
             {
+              path: "skills",
+              component: "ai/skills/index",
+              name: "SkillLibrary",
+              meta: {
+                title: "Skill 库",
+                icon: "el-icon-Collection",
+                hidden: false,
+                keepAlive: true,
+                alwaysShow: false,
+                params: null,
+              },
+            },
+            {
               path: "business-logic",
               component: "ai/business-logic/index",
               name: "BusinessLogicAssistant",
               meta: {
-                title: "业务逻辑分析助手",
+                title: "业务逻辑分析",
                 icon: "el-icon-Share",
                 hidden: false,
                 keepAlive: true,

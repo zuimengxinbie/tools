@@ -118,7 +118,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { writeClipboard } from "@/utils/clipboard";
 import ExecutionFlow from "./ExecutionFlow.vue";
 import LogicBranch from "./LogicBranch.vue";
 import { example, makePrompt, parseAnalysis } from "./logic";

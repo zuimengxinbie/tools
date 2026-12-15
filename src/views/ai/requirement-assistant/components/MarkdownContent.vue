@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { computed, h } from "vue";
 import { ElMessage } from "element-plus";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { writeClipboard } from "@/utils/clipboard";
 import { parseMarkdown, inlineTokens } from "@/utils/requirement/previewMarkdown.mjs";
 
 const props = defineProps<{ source: string }>();

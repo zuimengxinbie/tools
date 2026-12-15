@@ -190,7 +190,7 @@
 import { computed, ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { loadSkills, type SkillCatalog } from "@/api/ai/skills";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { writeClipboard } from "@/utils/clipboard";
 import MarkdownContent from "@/views/ai/requirement-assistant/components/MarkdownContent.vue";
 
 defineOptions({ name: "SkillLibrary" });

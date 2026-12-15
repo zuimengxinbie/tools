@@ -27,7 +27,7 @@ import MarkdownContent from "./MarkdownContent.vue";
 import { ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { readDocument, type Workspace } from "@/stores/requirement";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { writeClipboard } from "@/utils/clipboard";
 const props = defineProps<{ space: Workspace; path: string; root: string }>();
 const emit = defineEmits<{ close: []; invalid: [path: string] }>();
 const text = ref(""),

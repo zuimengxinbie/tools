@@ -285,7 +285,7 @@ import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import { useRequirementStore, verifyFiles, readDocument } from "@/stores/requirement";
 import { recommendDocuments } from "@/utils/requirement/documentClassifier";
-import { writeClipboard } from "@/views/ai/assistant/clipboard";
+import { writeClipboard } from "@/utils/clipboard";
 defineOptions({ name: "RequirementAssistant" });
 
 const SETTINGS_KEY = "requirement-assistant-settings:v1";
