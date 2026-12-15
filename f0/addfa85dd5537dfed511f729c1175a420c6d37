@@ -1,0 +1,48 @@
+mock/affairs.mock.ts
+  h_29e61e46c3a48d 25-31,38-42,60,95
+mock/data/todolist.json
+  h_29e61e46c3a48d 3-8,10-11,14-35,235,237-238,241-242,244,246,248,251-252,256,258,263,265-293,297-301,340,342-343,346-348,350-352,354-355,357-384
+mock/inspirations.mock.ts
+  h_29e61e46c3a48d 111-140
+mock/menu.mock.ts
+  h_29e61e46c3a48d 12,23-35
+src/api/affairs/index.ts
+  h_29e61e46c3a48d 5,47-48
+src/api/ai/inspirations.ts
+  h_29e61e46c3a48d 16
+src/components/NoticeDropdown/index.vue
+  h_29e61e46c3a48d 2-19,21-34,36-40,42-152,154,157-163,165-211,213-357
+src/components/QuickInbox.vue
+  h_29e61e46c3a48d 18,34-45,55-58,61-72,74-104,109-117,122,125-126,128-181,205-206
+src/layouts/components/LayoutToolbar.vue
+  h_29e61e46c3a48d 32-35
+src/stores/tasks.ts
+  h_29e61e46c3a48d 5,17,56-58,93,114-116,135,152-153,166-169,171-172,176,182,186-241,256-261
+src/stores/workReminders.ts
+  h_29e61e46c3a48d 1-41
+src/utils/reminders.ts
+  h_29e61e46c3a48d 1-87
+src/utils/todos.ts
+  h_29e61e46c3a48d 1-67
+src/views/affairs/todolist/index.vue
+  h_29e61e46c3a48d 1-44,46,48-49,51-63,65-95,97-119,121-125,127-141,143-208,211-365,367-387,389-523,525-527,529-530,532-538
+src/views/ai/inspirations/index.vue
+  h_29e61e46c3a48d 3-11,13-20,28-50,59-73,76-81,83,90-108,110-119,170-183,203-222,285-289,294-296,298-299,301-302,304-306,312-315,317-330,333-347,350-412,416-417,422-426,428-431,433-473,481,484-485,487-491,494,496,502-503,506-556
+src/views/ai/workbench/index.vue
+  h_29e61e46c3a48d 200,418,437,459
+src/views/dashboard/TodayAgenda.vue
+  h_29e61e46c3a48d 5-7,52,63-65
+src/views/dashboard/composables/useDashboardAgenda.ts
+  h_29e61e46c3a48d 121-134,144,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2",
+  "base_commit_sha": "f0addfa85dd5537dfed511f729c1175a420c6d37",
+  "prompts": {},
+  "humans": {
+    "h_29e61e46c3a48d": {
+      "author": "qi5.chen <qi5.chen@ly.com>"
+    }
+  }
+}
